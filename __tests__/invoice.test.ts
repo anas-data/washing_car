@@ -4,7 +4,10 @@
  */
 
 import { describe, it, expect, beforeEach } from "vitest";
-import { InvoiceService, CreateInvoiceInput } from "../server/_core/services/invoice.service";
+import {
+  InvoiceService,
+  CreateInvoiceInput,
+} from "../server/_core/services/invoice.service";
 import { InvoicePDFGenerator } from "../lib/invoice-pdf";
 
 describe("Invoice Service", () => {
@@ -125,7 +128,8 @@ describe("Invoice Service", () => {
       });
 
       const expectedTax = (testInvoice.subtotal * 20) / 100;
-      const expectedTotal = testInvoice.subtotal + expectedTax - testInvoice.discountAmount;
+      const expectedTotal =
+        testInvoice.subtotal + expectedTax - testInvoice.discountAmount;
 
       expect(updated.taxRate).toBe(20);
       expect(updated.taxAmount).toBe(expectedTax);

@@ -8,6 +8,7 @@ import {
   I18nManager,
 } from "react-native";
 import { useState } from "react";
+import { RouteGuard } from "@/components/route-guard";
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -16,7 +17,7 @@ import * as Haptics from "expo-haptics";
 
 I18nManager.forceRTL(true);
 
-export default function VehicleDetailScreen() {
+function VehicleDetailScreenInner() {
   const colors = useColors();
   const router = useRouter();
   const { id } = useLocalSearchParams();
@@ -54,7 +55,11 @@ export default function VehicleDetailScreen() {
   };
 
   const handleSave = async () => {
-    if (!formData.name.trim() || !formData.plateNumber.trim() || !formData.driverName.trim()) {
+    if (
+      !formData.name.trim() ||
+      !formData.plateNumber.trim() ||
+      !formData.driverName.trim()
+    ) {
       Alert.alert("خطأ", "يرجى ملء جميع الحقول المطلوبة");
       return;
     }
@@ -93,27 +98,35 @@ export default function VehicleDetailScreen() {
             try {
               setLoading(true);
               await deleteVehicleMutation.mutateAsync({ id: vehicleId });
-              await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              await Haptics.notificationAsync(
+                Haptics.NotificationFeedbackType.Success,
+              );
               Alert.alert("نجاح", "تم حذف المركبة بنجاح");
               router.back();
             } catch (error) {
               Alert.alert("خطأ", "فشل حذف المركبة");
-              await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+              await Haptics.notificationAsync(
+                Haptics.NotificationFeedbackType.Error,
+              );
             } finally {
               setLoading(false);
             }
           },
           style: "destructive",
         },
-      ]
+      ],
     );
   };
 
   if (vehicleQuery.isLoading) {
     return (
       <ScreenContainer className="bg-background">
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          <Text style={{ color: colors.foreground, fontSize: 16 }}>جاري التحميل...</Text>
+        <View
+          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
+        >
+          <Text style={{ color: colors.foreground, fontSize: 16 }}>
+            جاري التحميل...
+          </Text>
         </View>
       </ScreenContainer>
     );
@@ -122,8 +135,12 @@ export default function VehicleDetailScreen() {
   if (!vehicle) {
     return (
       <ScreenContainer className="bg-background">
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          <Text style={{ color: colors.error, fontSize: 16 }}>لم يتم العثور على المركبة</Text>
+        <View
+          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
+        >
+          <Text style={{ color: colors.error, fontSize: 16 }}>
+            لم يتم العثور على المركبة
+          </Text>
         </View>
       </ScreenContainer>
     );
@@ -213,7 +230,9 @@ export default function VehicleDetailScreen() {
                 {vehicle.lastMaintenanceDate && (
                   <InfoRow
                     label="آخر صيانة"
-                    value={new Date(vehicle.lastMaintenanceDate).toLocaleDateString("ar-SA")}
+                    value={new Date(
+                      vehicle.lastMaintenanceDate,
+                    ).toLocaleDateString("ar-SA")}
                   />
                 )}
               </View>
@@ -293,19 +312,25 @@ export default function VehicleDetailScreen() {
                 <FormField
                   label="اسم المركبة"
                   value={formData.name}
-                  onChangeText={(text) => setFormData({ ...formData, name: text })}
+                  onChangeText={(text) =>
+                    setFormData({ ...formData, name: text })
+                  }
                   colors={colors}
                 />
                 <FormField
                   label="رقم اللوحة"
                   value={formData.plateNumber}
-                  onChangeText={(text) => setFormData({ ...formData, plateNumber: text })}
+                  onChangeText={(text) =>
+                    setFormData({ ...formData, plateNumber: text })
+                  }
                   colors={colors}
                 />
                 <FormField
                   label="اسم السائق"
                   value={formData.driverName}
-                  onChangeText={(text) => setFormData({ ...formData, driverName: text })}
+                  onChangeText={(text) =>
+                    setFormData({ ...formData, driverName: text })
+                  }
                   colors={colors}
                 />
 
@@ -327,12 +352,16 @@ export default function VehicleDetailScreen() {
                       return (
                         <Pressable
                           key={status}
-                          onPress={() => setFormData({ ...formData, status: status as any })}
+                          onPress={() =>
+                            setFormData({ ...formData, status: status as any })
+                          }
                           style={({ pressed }) => [
                             {
                               flex: 1,
                               backgroundColor:
-                                formData.status === status ? info.color : colors.border,
+                                formData.status === status
+                                  ? info.color
+                                  : colors.border,
                               paddingVertical: 10,
                               borderRadius: 6,
                               alignItems: "center",
@@ -343,7 +372,9 @@ export default function VehicleDetailScreen() {
                           <Text
                             style={{
                               color:
-                                formData.status === status ? "#ffffff" : colors.foreground,
+                                formData.status === status
+                                  ? "#ffffff"
+                                  : colors.foreground,
                               fontSize: 11,
                               fontWeight: "600",
                             }}
@@ -426,8 +457,12 @@ function InfoRow({ label, value }: { label: string; value: string }) {
         borderBottomColor: colors.border,
       }}
     >
-      <Text style={{ fontSize: 11, color: colors.muted, marginBottom: 4 }}>{label}</Text>
-      <Text style={{ fontSize: 14, fontWeight: "600", color: colors.foreground }}>
+      <Text style={{ fontSize: 11, color: colors.muted, marginBottom: 4 }}>
+        {label}
+      </Text>
+      <Text
+        style={{ fontSize: 14, fontWeight: "600", color: colors.foreground }}
+      >
         {value}
       </Text>
     </View>
@@ -447,7 +482,14 @@ function FormField({
 }) {
   return (
     <View style={{ marginBottom: 16 }}>
-      <Text style={{ fontSize: 12, color: colors.muted, marginBottom: 6, fontWeight: "600" }}>
+      <Text
+        style={{
+          fontSize: 12,
+          color: colors.muted,
+          marginBottom: 6,
+          fontWeight: "600",
+        }}
+      >
         {label}
       </Text>
       <TextInput
@@ -466,5 +508,13 @@ function FormField({
         placeholderTextColor={colors.muted}
       />
     </View>
+  );
+}
+
+export default function VehicleDetailScreen() {
+  return (
+    <RouteGuard>
+      <VehicleDetailScreenInner />
+    </RouteGuard>
   );
 }

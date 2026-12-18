@@ -3,7 +3,7 @@
  * Helps reduce memory usage and improve app performance
  */
 
-import React, { useEffect, useRef, useCallback } from 'react';
+import React, { useEffect, useRef, useCallback } from "react";
 
 /**
  * Debounce hook - prevents excessive function calls
@@ -45,10 +45,7 @@ export function useThrottle<T>(value: T, interval: number): T {
 /**
  * Pagination hook - loads data in chunks to reduce memory
  */
-export function usePagination<T>(
-  items: T[],
-  itemsPerPage: number = 20
-) {
+export function usePagination<T>(items: T[], itemsPerPage: number = 20) {
   const [currentPage, setCurrentPage] = React.useState(0);
 
   const currentItems = React.useMemo(() => {
@@ -91,7 +88,7 @@ export function useLazyLoad(threshold: number = 0.1) {
           observer.unobserve(entry.target);
         }
       },
-      { threshold }
+      { threshold },
     );
 
     if (ref.current) {
@@ -127,7 +124,7 @@ export function useMemoryMonitor() {
 
   useEffect(() => {
     const checkMemory = () => {
-      if ('memory' in performance) {
+      if ("memory" in performance) {
         const memory = (performance as any).memory;
         setMemoryUsage(Math.round(memory.usedJSHeapSize / 1048576)); // Convert to MB
       }
@@ -148,7 +145,7 @@ export function useMemoryMonitor() {
 export function useCache<T>(
   key: string,
   computeFn: () => T,
-  dependencies: React.DependencyList = []
+  dependencies: React.DependencyList = [],
 ): T {
   const cacheRef = useRef<Map<string, T>>(new Map());
 
@@ -215,7 +212,7 @@ export function useBatchUpdate<T>(initialState: T) {
 export function useVirtualList<T>(
   items: T[],
   itemHeight: number,
-  containerHeight: number
+  containerHeight: number,
 ) {
   const [scrollTop, setScrollTop] = React.useState(0);
 
@@ -229,7 +226,10 @@ export function useVirtualList<T>(
     };
   }, [scrollTop, itemHeight, containerHeight, items.length]);
 
-  const visibleItems = items.slice(visibleRange.startIndex, visibleRange.endIndex);
+  const visibleItems = items.slice(
+    visibleRange.startIndex,
+    visibleRange.endIndex,
+  );
 
   const offsetY = visibleRange.startIndex * itemHeight;
 
@@ -251,7 +251,7 @@ export class ObjectPool<T> {
   constructor(
     private factory: () => T,
     private reset: (obj: T) => void,
-    initialSize: number = 10
+    initialSize: number = 10,
   ) {
     for (let i = 0; i < initialSize; i++) {
       this.available.push(factory());
@@ -291,7 +291,7 @@ export class ObjectPool<T> {
  */
 export function getAdaptiveSyncInterval(
   isWiFi: boolean,
-  isBatteryLow: boolean
+  isBatteryLow: boolean,
 ): number {
   if (isBatteryLow) {
     return 60000; // 1 minute on low battery
@@ -319,7 +319,7 @@ export function useMemoryLeakDetection() {
         try {
           unsubscribe();
         } catch (error) {
-          console.error('Error during cleanup:', error);
+          console.error("Error during cleanup:", error);
         }
       });
       subscriptionsRef.current.clear();

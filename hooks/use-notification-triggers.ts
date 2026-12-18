@@ -45,7 +45,9 @@ export function useNotificationTriggers() {
   useEffect(() => {
     if (!pendingOpsQuery.data) return;
 
-    const pendingOps = pendingOpsQuery.data.filter((op: any) => op.status === "pending");
+    const pendingOps = pendingOpsQuery.data.filter(
+      (op: any) => op.status === "pending",
+    );
 
     pendingOps.forEach((operation: any) => {
       if (!notifiedPendingOpsRef.current.has(operation.id)) {
@@ -66,7 +68,9 @@ export function useNotificationTriggers() {
   useEffect(() => {
     if (!lowStockQuery.data) return;
 
-    const currentLowStockIds = new Set(lowStockQuery.data.map((p: any) => p.id));
+    const currentLowStockIds = new Set(
+      lowStockQuery.data.map((p: any) => p.id),
+    );
 
     notifiedLowStockRef.current.forEach((id) => {
       if (!currentLowStockIds.has(id)) {
@@ -82,7 +86,7 @@ export function useNotificationTriggers() {
     const currentPendingIds = new Set(
       pendingOpsQuery.data
         .filter((op: any) => op.status === "pending")
-        .map((op: any) => op.id)
+        .map((op: any) => op.id),
     );
 
     notifiedPendingOpsRef.current.forEach((id) => {

@@ -22,7 +22,7 @@ interface DashboardStatsProps {
 
 /**
  * Dashboard Stats Component
- * 
+ *
  * Displays statistics in a grid layout with:
  * - Customizable number of columns
  * - Trend indicators (up/down/neutral)
@@ -94,7 +94,9 @@ export function DashboardStats({ items, columns = 2 }: DashboardStatsProps) {
               <Text style={{ fontSize: 24 }}>{item.icon}</Text>
               {item.trend && (
                 <View style={{ alignItems: "center" }}>
-                  <Text style={{ fontSize: 14 }}>{getTrendIcon(item.trend)}</Text>
+                  <Text style={{ fontSize: 14 }}>
+                    {getTrendIcon(item.trend)}
+                  </Text>
                   <Text
                     style={{
                       fontSize: 10,
@@ -141,7 +143,7 @@ export function DashboardStats({ items, columns = 2 }: DashboardStatsProps) {
 
 /**
  * Large Stat Card Component
- * 
+ *
  * For displaying prominent statistics with more details
  */
 export function LargeStatCard({

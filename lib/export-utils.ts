@@ -8,7 +8,7 @@ import * as FileSystem from "expo-file-system/legacy";
 export async function exportToPDF(
   filename: string,
   title: string,
-  data: Array<Record<string, any>>
+  data: Array<Record<string, any>>,
 ) {
   try {
     // Create CSV content first (simpler than PDF for mobile)
@@ -60,7 +60,7 @@ export async function exportToExcel(
   filename: string,
   title: string,
   data: Array<Record<string, any>>,
-  sheetName: string = "البيانات"
+  sheetName: string = "البيانات",
 ) {
   try {
     // Create CSV content
@@ -106,7 +106,7 @@ export async function exportToExcel(
 export function generateOperationsReport(
   operations: any[],
   startDate?: Date,
-  endDate?: Date
+  endDate?: Date,
 ) {
   let filtered = operations;
 
@@ -120,11 +120,11 @@ export function generateOperationsReport(
   return filtered.map((op) => ({
     "رقم العملية": op.code,
     "نوع العملية": op.operationType === "addition" ? "إضافة" : "استهلاك",
-    "المركبة": op.vehicleName || "-",
-    "القطعة": op.partName || "-",
-    "الكمية": op.quantity,
-    "الحالة": op.status,
-    "التاريخ": new Date(op.createdAt).toLocaleDateString("ar-SA"),
+    المركبة: op.vehicleName || "-",
+    القطعة: op.partName || "-",
+    الكمية: op.quantity,
+    الحالة: op.status,
+    التاريخ: new Date(op.createdAt).toLocaleDateString("ar-SA"),
   }));
 }
 

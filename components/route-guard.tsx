@@ -11,7 +11,7 @@ interface RouteGuardProps {
 
 /**
  * Route Guard Component
- * 
+ *
  * Protects routes by checking authentication status.
  * - If requireAuth is true, redirects to login if not authenticated
  * - Shows loading state while checking auth

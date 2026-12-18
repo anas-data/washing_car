@@ -8,6 +8,7 @@ import {
   I18nManager,
 } from "react-native";
 import { useState } from "react";
+import { RouteGuard } from "@/components/route-guard";
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -16,7 +17,7 @@ import * as Haptics from "expo-haptics";
 
 I18nManager.forceRTL(true);
 
-export default function OperationDetailScreen() {
+function OperationDetailScreenInner() {
   const colors = useColors();
   const router = useRouter();
   const { id } = useLocalSearchParams();
@@ -81,18 +82,22 @@ export default function OperationDetailScreen() {
                 id: operationId,
                 status: "approved",
               });
-              await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              await Haptics.notificationAsync(
+                Haptics.NotificationFeedbackType.Success,
+              );
               Alert.alert("نجاح", "تم الموافقة على العملية بنجاح");
               operationQuery.refetch();
             } catch (error) {
               Alert.alert("خطأ", "فشل الموافقة على العملية");
-              await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+              await Haptics.notificationAsync(
+                Haptics.NotificationFeedbackType.Error,
+              );
             } finally {
               setLoading(false);
             }
           },
         },
-      ]
+      ],
     );
   };
 
@@ -115,27 +120,35 @@ export default function OperationDetailScreen() {
                 id: operationId,
                 status: "rejected",
               });
-              await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              await Haptics.notificationAsync(
+                Haptics.NotificationFeedbackType.Success,
+              );
               Alert.alert("نجاح", "تم رفض العملية بنجاح");
               operationQuery.refetch();
             } catch (error) {
               Alert.alert("خطأ", "فشل رفض العملية");
-              await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+              await Haptics.notificationAsync(
+                Haptics.NotificationFeedbackType.Error,
+              );
             } finally {
               setLoading(false);
             }
           },
           style: "destructive",
         },
-      ]
+      ],
     );
   };
 
   if (operationQuery.isLoading) {
     return (
       <ScreenContainer className="bg-background">
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          <Text style={{ color: colors.foreground, fontSize: 16 }}>جاري التحميل...</Text>
+        <View
+          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
+        >
+          <Text style={{ color: colors.foreground, fontSize: 16 }}>
+            جاري التحميل...
+          </Text>
         </View>
       </ScreenContainer>
     );
@@ -144,8 +157,12 @@ export default function OperationDetailScreen() {
   if (!operation) {
     return (
       <ScreenContainer className="bg-background">
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          <Text style={{ color: colors.error, fontSize: 16 }}>لم يتم العثور على العملية</Text>
+        <View
+          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
+        >
+          <Text style={{ color: colors.error, fontSize: 16 }}>
+            لم يتم العثور على العملية
+          </Text>
         </View>
       </ScreenContainer>
     );
@@ -251,7 +268,9 @@ export default function OperationDetailScreen() {
                 <InfoRow label="رقم العملية" value={operation.code} />
                 <InfoRow
                   label="التاريخ"
-                  value={new Date(operation.operationDate).toLocaleDateString("ar-SA")}
+                  value={new Date(operation.operationDate).toLocaleDateString(
+                    "ar-SA",
+                  )}
                 />
                 <InfoRow label="اسم السائق" value={operation.driverName} />
                 <InfoRow label="الكمية" value={`${operation.quantity} وحدة`} />
@@ -287,7 +306,13 @@ export default function OperationDetailScreen() {
                       borderColor: colors.border,
                     }}
                   >
-                    <Text style={{ fontSize: 11, color: colors.muted, marginBottom: 4 }}>
+                    <Text
+                      style={{
+                        fontSize: 11,
+                        color: colors.muted,
+                        marginBottom: 4,
+                      }}
+                    >
                       من أنشأها
                     </Text>
                     <Text
@@ -303,7 +328,13 @@ export default function OperationDetailScreen() {
 
                     {operation.approvedById && (
                       <>
-                        <Text style={{ fontSize: 11, color: colors.muted, marginBottom: 4 }}>
+                        <Text
+                          style={{
+                            fontSize: 11,
+                            color: colors.muted,
+                            marginBottom: 4,
+                          }}
+                        >
                           من وافق عليها
                         </Text>
                         <Text
@@ -392,8 +423,12 @@ function InfoRow({ label, value }: { label: string; value: string }) {
         borderBottomColor: colors.border,
       }}
     >
-      <Text style={{ fontSize: 11, color: colors.muted, marginBottom: 4 }}>{label}</Text>
-      <Text style={{ fontSize: 14, fontWeight: "600", color: colors.foreground }}>
+      <Text style={{ fontSize: 11, color: colors.muted, marginBottom: 4 }}>
+        {label}
+      </Text>
+      <Text
+        style={{ fontSize: 14, fontWeight: "600", color: colors.foreground }}
+      >
         {value}
       </Text>
     </View>
@@ -417,7 +452,14 @@ function FormField({
 }) {
   return (
     <View style={{ marginBottom: 16 }}>
-      <Text style={{ fontSize: 12, color: colors.muted, marginBottom: 6, fontWeight: "600" }}>
+      <Text
+        style={{
+          fontSize: 12,
+          color: colors.muted,
+          marginBottom: 6,
+          fontWeight: "600",
+        }}
+      >
         {label}
       </Text>
       <TextInput
@@ -440,5 +482,13 @@ function FormField({
         placeholderTextColor={colors.muted}
       />
     </View>
+  );
+}
+
+export default function OperationDetailScreen() {
+  return (
+    <RouteGuard>
+      <OperationDetailScreenInner />
+    </RouteGuard>
   );
 }

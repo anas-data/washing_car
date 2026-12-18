@@ -10,6 +10,7 @@ import {
   FlatList,
 } from "react-native";
 import { useState, useEffect } from "react";
+import { RouteGuard } from "@/components/route-guard";
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
 import { useRouter } from "expo-router";
@@ -33,7 +34,7 @@ interface Part {
   alertThreshold: number;
 }
 
-export default function NewOperationScreen() {
+function NewOperationScreenInner() {
   const colors = useColors();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -46,7 +47,9 @@ export default function NewOperationScreen() {
   // Form state
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
   const [selectedPart, setSelectedPart] = useState<Part | null>(null);
-  const [operationType, setOperationType] = useState<"addition" | "consumption">("consumption");
+  const [operationType, setOperationType] = useState<
+    "addition" | "consumption"
+  >("consumption");
   const [quantity, setQuantity] = useState("");
   const [driverName, setDriverName] = useState("");
   const [notes, setNotes] = useState("");
@@ -67,7 +70,7 @@ export default function NewOperationScreen() {
       (v: any) =>
         v.name.toLowerCase().includes(vehicleSearch.toLowerCase()) ||
         v.code.toLowerCase().includes(vehicleSearch.toLowerCase()) ||
-        v.plateNumber.toLowerCase().includes(vehicleSearch.toLowerCase())
+        v.plateNumber.toLowerCase().includes(vehicleSearch.toLowerCase()),
     );
     setFilteredVehicles(filtered);
   }, [vehicleSearch, vehiclesQuery.data]);
@@ -77,7 +80,7 @@ export default function NewOperationScreen() {
     const filtered = partsQuery.data.filter(
       (p: any) =>
         p.name.toLowerCase().includes(partSearch.toLowerCase()) ||
-        p.code.toLowerCase().includes(partSearch.toLowerCase())
+        p.code.toLowerCase().includes(partSearch.toLowerCase()),
     );
     setFilteredParts(filtered);
   }, [partSearch, partsQuery.data]);
@@ -207,7 +210,9 @@ export default function NewOperationScreen() {
                   <Text
                     style={{
                       color:
-                        operationType === type.value ? "#ffffff" : colors.foreground,
+                        operationType === type.value
+                          ? "#ffffff"
+                          : colors.foreground,
                       fontSize: 13,
                       fontWeight: "600",
                     }}
@@ -290,7 +295,12 @@ export default function NewOperationScreen() {
                 },
               ]}
             >
-              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                }}
+              >
                 <Text
                   style={{
                     color: selectedPart ? colors.foreground : colors.muted,
@@ -298,13 +308,16 @@ export default function NewOperationScreen() {
                     flex: 1,
                   }}
                 >
-                  {selectedPart ? `${selectedPart.name} (${selectedPart.code})` : "اختر القطعة..."}
+                  {selectedPart
+                    ? `${selectedPart.name} (${selectedPart.code})`
+                    : "اختر القطعة..."}
                 </Text>
                 {selectedPart && (
                   <Text
                     style={{
                       color:
-                        selectedPart.quantityAvailable <= selectedPart.alertThreshold
+                        selectedPart.quantityAvailable <=
+                        selectedPart.alertThreshold
                           ? colors.error
                           : colors.success,
                       fontSize: 12,
@@ -565,7 +578,9 @@ export default function NewOperationScreen() {
                       paddingVertical: 12,
                       borderBottomWidth: 1,
                       borderBottomColor: colors.border,
-                      backgroundColor: pressed ? colors.surface : colors.background,
+                      backgroundColor: pressed
+                        ? colors.surface
+                        : colors.background,
                     },
                   ]}
                 >
@@ -689,7 +704,8 @@ export default function NewOperationScreen() {
               data={filteredParts}
               keyExtractor={(item) => item.id.toString()}
               renderItem={({ item }) => {
-                const isLowStock = item.quantityAvailable <= item.alertThreshold;
+                const isLowStock =
+                  item.quantityAvailable <= item.alertThreshold;
                 return (
                   <Pressable
                     onPress={() => {
@@ -703,7 +719,9 @@ export default function NewOperationScreen() {
                         paddingVertical: 12,
                         borderBottomWidth: 1,
                         borderBottomColor: colors.border,
-                        backgroundColor: pressed ? colors.surface : colors.background,
+                        backgroundColor: pressed
+                          ? colors.surface
+                          : colors.background,
                       },
                     ]}
                   >
@@ -736,7 +754,9 @@ export default function NewOperationScreen() {
                       </View>
                       <View
                         style={{
-                          backgroundColor: isLowStock ? colors.error : colors.success,
+                          backgroundColor: isLowStock
+                            ? colors.error
+                            : colors.success,
                           paddingHorizontal: 8,
                           paddingVertical: 4,
                           borderRadius: 4,
@@ -768,5 +788,13 @@ export default function NewOperationScreen() {
         </View>
       </Modal>
     </ScreenContainer>
+  );
+}
+
+export default function NewOperationScreen() {
+  return (
+    <RouteGuard>
+      <NewOperationScreenInner />
+    </RouteGuard>
   );
 }

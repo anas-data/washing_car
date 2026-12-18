@@ -22,7 +22,7 @@ interface RecentActivityProps {
 
 /**
  * Recent Activity Component
- * 
+ *
  * Displays a list of recent activities with:
  * - Activity type icons
  * - Timestamps
@@ -65,7 +65,8 @@ export function RecentActivity({
   };
 
   const formatTime = (timestamp: Date | string) => {
-    const date = typeof timestamp === "string" ? new Date(timestamp) : timestamp;
+    const date =
+      typeof timestamp === "string" ? new Date(timestamp) : timestamp;
     const now = new Date();
     const diffMs = now.getTime() - date.getTime();
     const diffMins = Math.floor(diffMs / 60000);
@@ -274,7 +275,7 @@ export function RecentActivity({
 
 /**
  * Activity Timeline Component
- * 
+ *
  * Displays activities in a timeline format
  */
 export function ActivityTimeline({ items }: { items: ActivityItem[] }) {
@@ -301,7 +302,10 @@ export function ActivityTimeline({ items }: { items: ActivityItem[] }) {
       </Text>
 
       {items.map((item, index) => (
-        <View key={item.id} style={{ marginBottom: index === items.length - 1 ? 0 : 16 }}>
+        <View
+          key={item.id}
+          style={{ marginBottom: index === items.length - 1 ? 0 : 16 }}
+        >
           {/* Timeline dot and line */}
           <View
             style={{

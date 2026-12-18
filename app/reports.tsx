@@ -1,19 +1,35 @@
-import { ScrollView, Text, View, Pressable, I18nManager, Alert } from "react-native";
+import {
+  ScrollView,
+  Text,
+  View,
+  Pressable,
+  I18nManager,
+  Alert,
+} from "react-native";
 import { useState } from "react";
+import { RouteGuard } from "@/components/route-guard";
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
 import { trpc } from "@/lib/trpc";
 import * as Haptics from "expo-haptics";
 import * as Print from "expo-print";
-import { generateMonthlyInventoryReport, generateInventoryReportHTML, InventoryItem } from "@/lib/inventory-report";
+import {
+  generateMonthlyInventoryReport,
+  generateInventoryReportHTML,
+  InventoryItem,
+} from "@/lib/inventory-report";
 
 I18nManager.forceRTL(true);
 
-export default function ReportsScreen() {
+function ReportsScreenInner() {
   const colors = useColors();
-  const [reportType, setReportType] = useState<"daily" | "monthly" | "custom">("daily");
+  const [reportType, setReportType] = useState<"daily" | "monthly" | "custom">(
+    "daily",
+  );
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [customStartDate, setCustomStartDate] = useState(new Date(new Date().setDate(new Date().getDate() - 7)));
+  const [customStartDate, setCustomStartDate] = useState(
+    new Date(new Date().setDate(new Date().getDate() - 7)),
+  );
   const [customEndDate, setCustomEndDate] = useState(new Date());
   const [showCustomPicker, setShowCustomPicker] = useState(false);
 
@@ -66,22 +82,32 @@ export default function ReportsScreen() {
   const handlePrintMonthlyReport = async () => {
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      
+
       // Convert parts data to InventoryItem format
-      const inventoryItems: InventoryItem[] = (partsQuery.data || []).map((part: any) => ({
-        id: part.id,
-        name: part.name,
-        sku: part.sku,
-        quantity: part.quantity,
-        unit: part.unit,
-        unitPrice: part.unitPrice || 0,
-        totalValue: (part.quantity || 0) * (part.unitPrice || 0),
-        status: part.quantity === 0 ? 'out_of_stock' : part.quantity <= (part.minThreshold || 5) ? 'low_stock' : 'in_stock',
-        lastUpdated: new Date(part.updatedAt || new Date()),
-      }));
+      const inventoryItems: InventoryItem[] = (partsQuery.data || []).map(
+        (part: any) => ({
+          id: part.id,
+          name: part.name,
+          sku: part.sku,
+          quantity: part.quantity,
+          unit: part.unit,
+          unitPrice: part.unitPrice || 0,
+          totalValue: (part.quantity || 0) * (part.unitPrice || 0),
+          status:
+            part.quantity === 0
+              ? "out_of_stock"
+              : part.quantity <= (part.minThreshold || 5)
+                ? "low_stock"
+                : "in_stock",
+          lastUpdated: new Date(part.updatedAt || new Date()),
+        }),
+      );
 
       // Generate report
-      const report = generateMonthlyInventoryReport(inventoryItems, selectedDate);
+      const report = generateMonthlyInventoryReport(
+        inventoryItems,
+        selectedDate,
+      );
       const htmlContent = generateInventoryReportHTML(report);
 
       // Print or share
@@ -91,9 +117,9 @@ export default function ReportsScreen() {
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error) {
-      console.error('Error printing report:', error);
+      console.error("Error printing report:", error);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      Alert.alert('خطأ', 'حدث خطأ أثناء طباعة التقرير');
+      Alert.alert("خطأ", "حدث خطأ أثناء طباعة التقرير");
     }
   };
 
@@ -208,20 +234,46 @@ export default function ReportsScreen() {
     );
   };
 
-  const additionCount = operationsQuery.data?.filter((o: any) => o.operationType === "addition").length || 0;
-  const consumptionCount = operationsQuery.data?.filter((o: any) => o.operationType === "consumption").length || 0;
-  const approvedCount = operationsQuery.data?.filter((o: any) => o.status === "approved").length || 0;
-  const pendingCount = operationsQuery.data?.filter((o: any) => o.status === "pending").length || 0;
-  const rejectedCount = operationsQuery.data?.filter((o: any) => o.status === "rejected").length || 0;
+  const additionCount =
+    operationsQuery.data?.filter((o: any) => o.operationType === "addition")
+      .length || 0;
+  const consumptionCount =
+    operationsQuery.data?.filter((o: any) => o.operationType === "consumption")
+      .length || 0;
+  const approvedCount =
+    operationsQuery.data?.filter((o: any) => o.status === "approved").length ||
+    0;
+  const pendingCount =
+    operationsQuery.data?.filter((o: any) => o.status === "pending").length ||
+    0;
+  const rejectedCount =
+    operationsQuery.data?.filter((o: any) => o.status === "rejected").length ||
+    0;
 
-  const maxOperations = Math.max(additionCount, consumptionCount, approvedCount, pendingCount, rejectedCount, 1);
+  const maxOperations = Math.max(
+    additionCount,
+    consumptionCount,
+    approvedCount,
+    pendingCount,
+    rejectedCount,
+    1,
+  );
 
   return (
     <ScreenContainer className="bg-background">
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Header */}
-        <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <View
+          style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12 }}
+        >
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: 16,
+            }}
+          >
             <Text
               style={{
                 fontSize: 24,
@@ -231,18 +283,24 @@ export default function ReportsScreen() {
             >
               التقارير والتحليلات
             </Text>
-            {reportType === 'monthly' && (
+            {reportType === "monthly" && (
               <Pressable
                 onPress={handlePrintMonthlyReport}
-                style={({ pressed }) => [{
-                  backgroundColor: colors.primary,
-                  paddingHorizontal: 12,
-                  paddingVertical: 8,
-                  borderRadius: 6,
-                  opacity: pressed ? 0.8 : 1,
-                }]}
+                style={({ pressed }) => [
+                  {
+                    backgroundColor: colors.primary,
+                    paddingHorizontal: 12,
+                    paddingVertical: 8,
+                    borderRadius: 6,
+                    opacity: pressed ? 0.8 : 1,
+                  },
+                ]}
               >
-                <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>🖨️ طباعة</Text>
+                <Text
+                  style={{ color: "#fff", fontSize: 12, fontWeight: "600" }}
+                >
+                  🖨️ طباعة
+                </Text>
               </Pressable>
             )}
           </View>
@@ -301,7 +359,8 @@ export default function ReportsScreen() {
             >
               <Text
                 style={{
-                  color: reportType === "monthly" ? "#ffffff" : colors.foreground,
+                  color:
+                    reportType === "monthly" ? "#ffffff" : colors.foreground,
                   fontSize: 12,
                   fontWeight: "600",
                 }}
@@ -329,7 +388,8 @@ export default function ReportsScreen() {
             >
               <Text
                 style={{
-                  color: reportType === "custom" ? "#ffffff" : colors.foreground,
+                  color:
+                    reportType === "custom" ? "#ffffff" : colors.foreground,
                   fontSize: 12,
                   fontWeight: "600",
                 }}
@@ -380,22 +440,27 @@ export default function ReportsScreen() {
           </View>
 
           {/* Print Info Banner */}
-          {reportType === 'monthly' && (
-            <View style={{
-              backgroundColor: colors.primary + '20',
-              borderLeftWidth: 4,
-              borderLeftColor: colors.primary,
-              marginBottom: 16,
-              paddingHorizontal: 12,
-              paddingVertical: 10,
-              borderRadius: 6,
-            }}>
-              <Text style={{
-                fontSize: 12,
-                color: colors.primary,
-                fontWeight: '500',
-              }}>
-                💡 يمكنك طباعة تقرير الجرد الشهري بصيغة PDF باستخدام زر الطباعة أعلاه
+          {reportType === "monthly" && (
+            <View
+              style={{
+                backgroundColor: colors.primary + "20",
+                borderLeftWidth: 4,
+                borderLeftColor: colors.primary,
+                marginBottom: 16,
+                paddingHorizontal: 12,
+                paddingVertical: 10,
+                borderRadius: 6,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 12,
+                  color: colors.primary,
+                  fontWeight: "500",
+                }}
+              >
+                💡 يمكنك طباعة تقرير الجرد الشهري بصيغة PDF باستخدام زر الطباعة
+                أعلاه
               </Text>
             </View>
           )}
@@ -569,7 +634,7 @@ export default function ReportsScreen() {
             >
               {operationsQuery.data && operationsQuery.data.length > 0
                 ? Math.round(
-                    (approvedCount / operationsQuery.data.length) * 100
+                    (approvedCount / operationsQuery.data.length) * 100,
                   )
                 : 0}
               %
@@ -598,7 +663,7 @@ export default function ReportsScreen() {
             >
               {operationsQuery.data && operationsQuery.data.length > 0
                 ? Math.round(
-                    (rejectedCount / operationsQuery.data.length) * 100
+                    (rejectedCount / operationsQuery.data.length) * 100,
                   )
                 : 0}
               %
@@ -627,5 +692,13 @@ export default function ReportsScreen() {
         </View>
       </ScrollView>
     </ScreenContainer>
+  );
+}
+
+export default function ReportsScreen() {
+  return (
+    <RouteGuard>
+      <ReportsScreenInner />
+    </RouteGuard>
   );
 }

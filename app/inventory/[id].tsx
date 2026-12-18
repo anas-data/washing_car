@@ -8,6 +8,7 @@ import {
   I18nManager,
 } from "react-native";
 import { useState } from "react";
+import { RouteGuard } from "@/components/route-guard";
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -16,7 +17,7 @@ import * as Haptics from "expo-haptics";
 
 I18nManager.forceRTL(true);
 
-export default function PartDetailScreen() {
+function PartDetailScreenInner() {
   const colors = useColors();
   const router = useRouter();
   const { id } = useLocalSearchParams();
@@ -43,7 +44,8 @@ export default function PartDetailScreen() {
   const part = partQuery.data;
 
   const getStockStatus = () => {
-    if (!part) return { status: "unknown", color: colors.muted, label: "غير معروف" };
+    if (!part)
+      return { status: "unknown", color: colors.muted, label: "غير معروف" };
     if (part.quantityAvailable <= part.alertThreshold) {
       return { status: "low", color: colors.error, label: "حد تنبيه" };
     }
@@ -100,27 +102,35 @@ export default function PartDetailScreen() {
             try {
               setLoading(true);
               await deletePartMutation.mutateAsync({ id: partId });
-              await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              await Haptics.notificationAsync(
+                Haptics.NotificationFeedbackType.Success,
+              );
               Alert.alert("نجاح", "تم حذف القطعة بنجاح");
               router.back();
             } catch (error) {
               Alert.alert("خطأ", "فشل حذف القطعة");
-              await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+              await Haptics.notificationAsync(
+                Haptics.NotificationFeedbackType.Error,
+              );
             } finally {
               setLoading(false);
             }
           },
           style: "destructive",
         },
-      ]
+      ],
     );
   };
 
   if (partQuery.isLoading) {
     return (
       <ScreenContainer className="bg-background">
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          <Text style={{ color: colors.foreground, fontSize: 16 }}>جاري التحميل...</Text>
+        <View
+          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
+        >
+          <Text style={{ color: colors.foreground, fontSize: 16 }}>
+            جاري التحميل...
+          </Text>
         </View>
       </ScreenContainer>
     );
@@ -129,8 +139,12 @@ export default function PartDetailScreen() {
   if (!part) {
     return (
       <ScreenContainer className="bg-background">
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          <Text style={{ color: colors.error, fontSize: 16 }}>لم يتم العثور على القطعة</Text>
+        <View
+          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
+        >
+          <Text style={{ color: colors.error, fontSize: 16 }}>
+            لم يتم العثور على القطعة
+          </Text>
         </View>
       </ScreenContainer>
     );
@@ -239,9 +253,20 @@ export default function PartDetailScreen() {
                     معلومات المخزون
                   </Text>
 
-                  <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      justifyContent: "space-between",
+                    }}
+                  >
                     <View>
-                      <Text style={{ fontSize: 11, color: colors.muted, marginBottom: 4 }}>
+                      <Text
+                        style={{
+                          fontSize: 11,
+                          color: colors.muted,
+                          marginBottom: 4,
+                        }}
+                      >
                         المتوفر
                       </Text>
                       <Text
@@ -258,7 +283,13 @@ export default function PartDetailScreen() {
                       </Text>
                     </View>
                     <View>
-                      <Text style={{ fontSize: 11, color: colors.muted, marginBottom: 4 }}>
+                      <Text
+                        style={{
+                          fontSize: 11,
+                          color: colors.muted,
+                          marginBottom: 4,
+                        }}
+                      >
                         المطلوب
                       </Text>
                       <Text
@@ -275,7 +306,13 @@ export default function PartDetailScreen() {
                       </Text>
                     </View>
                     <View>
-                      <Text style={{ fontSize: 11, color: colors.muted, marginBottom: 4 }}>
+                      <Text
+                        style={{
+                          fontSize: 11,
+                          color: colors.muted,
+                          marginBottom: 4,
+                        }}
+                      >
                         حد التنبيه
                       </Text>
                       <Text
@@ -383,13 +420,17 @@ export default function PartDetailScreen() {
                 <FormField
                   label="اسم القطعة"
                   value={formData.name}
-                  onChangeText={(text) => setFormData({ ...formData, name: text })}
+                  onChangeText={(text) =>
+                    setFormData({ ...formData, name: text })
+                  }
                   colors={colors}
                 />
                 <FormField
                   label="الوصف"
                   value={formData.description}
-                  onChangeText={(text) => setFormData({ ...formData, description: text })}
+                  onChangeText={(text) =>
+                    setFormData({ ...formData, description: text })
+                  }
                   colors={colors}
                   multiline
                 />
@@ -423,7 +464,9 @@ export default function PartDetailScreen() {
                 <FormField
                   label="التكلفة (ريال)"
                   value={formData.cost}
-                  onChangeText={(text) => setFormData({ ...formData, cost: text })}
+                  onChangeText={(text) =>
+                    setFormData({ ...formData, cost: text })
+                  }
                   colors={colors}
                   keyboardType="decimal-pad"
                 />
@@ -498,8 +541,12 @@ function InfoRow({ label, value }: { label: string; value: string }) {
         borderBottomColor: colors.border,
       }}
     >
-      <Text style={{ fontSize: 11, color: colors.muted, marginBottom: 4 }}>{label}</Text>
-      <Text style={{ fontSize: 14, fontWeight: "600", color: colors.foreground }}>
+      <Text style={{ fontSize: 11, color: colors.muted, marginBottom: 4 }}>
+        {label}
+      </Text>
+      <Text
+        style={{ fontSize: 14, fontWeight: "600", color: colors.foreground }}
+      >
         {value}
       </Text>
     </View>
@@ -523,7 +570,14 @@ function FormField({
 }) {
   return (
     <View style={{ marginBottom: 16 }}>
-      <Text style={{ fontSize: 12, color: colors.muted, marginBottom: 6, fontWeight: "600" }}>
+      <Text
+        style={{
+          fontSize: 12,
+          color: colors.muted,
+          marginBottom: 6,
+          fontWeight: "600",
+        }}
+      >
         {label}
       </Text>
       <TextInput
@@ -546,5 +600,13 @@ function FormField({
         placeholderTextColor={colors.muted}
       />
     </View>
+  );
+}
+
+export default function PartDetailScreen() {
+  return (
+    <RouteGuard>
+      <PartDetailScreenInner />
+    </RouteGuard>
   );
 }

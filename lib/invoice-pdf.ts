@@ -3,7 +3,10 @@
  * Generates PDF invoices for printing and export
  */
 
-import { Invoice, InvoiceService } from "../server/_core/services/invoice.service";
+import {
+  Invoice,
+  InvoiceService,
+} from "../server/_core/services/invoice.service";
 
 export interface InvoicePDFOptions {
   includeWatermark?: boolean;
@@ -17,7 +20,10 @@ export class InvoicePDFGenerator {
   /**
    * Generate HTML content for invoice
    */
-  static generateInvoiceHTML(invoice: Invoice, options?: InvoicePDFOptions): string {
+  static generateInvoiceHTML(
+    invoice: Invoice,
+    options?: InvoicePDFOptions,
+  ): string {
     const formatted = InvoiceService.formatInvoice(invoice);
     const isArabic = true; // Default to Arabic
 
@@ -393,7 +399,7 @@ export class InvoicePDFGenerator {
                         <td class="text-center">${InvoiceService.formatCurrency(item.unitPrice)}</td>
                         <td class="text-center">${InvoiceService.formatCurrency(item.totalPrice)}</td>
                     </tr>
-                `
+                `,
                   )
                   .join("")}
             </tbody>
@@ -406,28 +412,33 @@ export class InvoicePDFGenerator {
                     <td class="label">المجموع الفرعي:</td>
                     <td class="value">${formatted.subtotal}</td>
                 </tr>
-                ${invoice.taxRate > 0
-                  ? `
+                ${
+                  invoice.taxRate > 0
+                    ? `
                     <tr>
                         <td class="label">الضريبة (${invoice.taxRate}%):</td>
                         <td class="value">${formatted.taxAmount}</td>
                     </tr>
                 `
-                  : ""}
-                ${invoice.discountAmount > 0
-                  ? `
+                    : ""
+                }
+                ${
+                  invoice.discountAmount > 0
+                    ? `
                     <tr>
                         <td class="label">الخصم:</td>
                         <td class="value">-${formatted.discountAmount}</td>
                     </tr>
                 `
-                  : ""}
+                    : ""
+                }
                 <tr class="total-row grand-total">
                     <td class="label">الإجمالي:</td>
                     <td class="value">${formatted.totalAmount}</td>
                 </tr>
-                ${invoice.paidAmount > 0
-                  ? `
+                ${
+                  invoice.paidAmount > 0
+                    ? `
                     <tr>
                         <td class="label">المبلغ المدفوع:</td>
                         <td class="value">${formatted.paidAmount}</td>
@@ -437,7 +448,8 @@ export class InvoicePDFGenerator {
                         <td class="value">${formatted.remainingAmount}</td>
                     </tr>
                 `
-                  : ""}
+                    : ""
+                }
             </table>
         </div>
 
@@ -498,7 +510,8 @@ export class InvoicePDFGenerator {
   static generateInvoiceCSV(invoice: Invoice): string {
     const formatted = InvoiceService.formatInvoice(invoice);
 
-    let csv = "رقم الفاتورة,تاريخ الفاتورة,اسم العميل,الوصف,الكمية,السعر,الإجمالي\n";
+    let csv =
+      "رقم الفاتورة,تاريخ الفاتورة,اسم العميل,الوصف,الكمية,السعر,الإجمالي\n";
 
     invoice.items.forEach((item, index) => {
       csv += `${index === 0 ? invoice.invoiceNumber : ""},${

@@ -27,7 +27,7 @@ interface RoleSelectorProps {
 
 /**
  * Role Selector Component
- * 
+ *
  * Allows selecting one or multiple roles for a user
  */
 export function RoleSelector({
@@ -85,7 +85,9 @@ export function RoleSelector({
                   alignItems: "center",
                   padding: 12,
                   borderRadius: 8,
-                  backgroundColor: isSelected ? colors.primary : colors.background,
+                  backgroundColor: isSelected
+                    ? colors.primary
+                    : colors.background,
                   borderWidth: 1,
                   borderColor: isSelected ? colors.primary : colors.border,
                   opacity: pressed ? 0.8 : 1,
@@ -107,7 +109,13 @@ export function RoleSelector({
                 }}
               >
                 {isSelected && (
-                  <Text style={{ color: "#ffffff", fontSize: 12, fontWeight: "bold" }}>
+                  <Text
+                    style={{
+                      color: "#ffffff",
+                      fontSize: 12,
+                      fontWeight: "bold",
+                    }}
+                  >
                     ✓
                   </Text>
                 )}
@@ -129,7 +137,9 @@ export function RoleSelector({
                   <Text
                     style={{
                       fontSize: 11,
-                      color: isSelected ? "rgba(255, 255, 255, 0.8)" : colors.muted,
+                      color: isSelected
+                        ? "rgba(255, 255, 255, 0.8)"
+                        : colors.muted,
                     }}
                   >
                     {role.description}
@@ -153,7 +163,7 @@ interface PermissionSelectorProps {
 
 /**
  * Permission Selector Component
- * 
+ *
  * Allows selecting multiple permissions with optional grouping by category
  */
 export function PermissionSelector({
@@ -169,7 +179,7 @@ export function PermissionSelector({
 
     if (selectedPermissions.includes(permissionId)) {
       onPermissionsChange(
-        selectedPermissions.filter((id) => id !== permissionId)
+        selectedPermissions.filter((id) => id !== permissionId),
       );
     } else {
       onPermissionsChange([...selectedPermissions, permissionId]);
@@ -179,12 +189,12 @@ export function PermissionSelector({
   const handleSelectCategory = (categoryPermissions: PermissionOption[]) => {
     const categoryIds = categoryPermissions.map((p) => p.id);
     const allSelected = categoryIds.every((id) =>
-      selectedPermissions.includes(id)
+      selectedPermissions.includes(id),
     );
 
     if (allSelected) {
       onPermissionsChange(
-        selectedPermissions.filter((id) => !categoryIds.includes(id))
+        selectedPermissions.filter((id) => !categoryIds.includes(id)),
       );
     } else {
       const newPermissions = new Set(selectedPermissions);
@@ -202,7 +212,7 @@ export function PermissionSelector({
         acc[perm.category].push(perm);
         return acc;
       },
-      {} as Record<string, PermissionOption[]>
+      {} as Record<string, PermissionOption[]>,
     );
 
     return (
@@ -227,7 +237,7 @@ export function PermissionSelector({
 
         {Object.entries(grouped).map(([category, categoryPermissions]) => {
           const categorySelected = categoryPermissions.every((p) =>
-            selectedPermissions.includes(p.id)
+            selectedPermissions.includes(p.id),
           );
 
           return (
@@ -253,15 +263,25 @@ export function PermissionSelector({
                     height: 18,
                     borderRadius: 3,
                     borderWidth: 2,
-                    borderColor: categorySelected ? colors.primary : colors.border,
-                    backgroundColor: categorySelected ? colors.primary : "transparent",
+                    borderColor: categorySelected
+                      ? colors.primary
+                      : colors.border,
+                    backgroundColor: categorySelected
+                      ? colors.primary
+                      : "transparent",
                     alignItems: "center",
                     justifyContent: "center",
                     marginRight: 10,
                   }}
                 >
                   {categorySelected && (
-                    <Text style={{ color: "#ffffff", fontSize: 11, fontWeight: "bold" }}>
+                    <Text
+                      style={{
+                        color: "#ffffff",
+                        fontSize: 11,
+                        fontWeight: "bold",
+                      }}
+                    >
                       ✓
                     </Text>
                   )}
@@ -282,16 +302,21 @@ export function PermissionSelector({
                     color: colors.muted,
                   }}
                 >
-                  {categoryPermissions.filter((p) =>
-                    selectedPermissions.includes(p.id)
-                  ).length}/{categoryPermissions.length}
+                  {
+                    categoryPermissions.filter((p) =>
+                      selectedPermissions.includes(p.id),
+                    ).length
+                  }
+                  /{categoryPermissions.length}
                 </Text>
               </Pressable>
 
               {/* Permissions in Category */}
               <View style={{ marginLeft: 28, gap: 6 }}>
                 {categoryPermissions.map((permission) => {
-                  const isSelected = selectedPermissions.includes(permission.id);
+                  const isSelected = selectedPermissions.includes(
+                    permission.id,
+                  );
                   return (
                     <Pressable
                       key={permission.id}
@@ -306,7 +331,9 @@ export function PermissionSelector({
                             ? `${colors.primary}20`
                             : "transparent",
                           borderWidth: 1,
-                          borderColor: isSelected ? colors.primary : colors.border,
+                          borderColor: isSelected
+                            ? colors.primary
+                            : colors.border,
                           opacity: pressed ? 0.7 : 1,
                         },
                       ]}
@@ -317,8 +344,12 @@ export function PermissionSelector({
                           height: 16,
                           borderRadius: 3,
                           borderWidth: 1.5,
-                          borderColor: isSelected ? colors.primary : colors.border,
-                          backgroundColor: isSelected ? colors.primary : "transparent",
+                          borderColor: isSelected
+                            ? colors.primary
+                            : colors.border,
+                          backgroundColor: isSelected
+                            ? colors.primary
+                            : "transparent",
                           alignItems: "center",
                           justifyContent: "center",
                           marginRight: 8,
@@ -402,7 +433,9 @@ export function PermissionSelector({
                   alignItems: "center",
                   padding: 10,
                   borderRadius: 8,
-                  backgroundColor: isSelected ? colors.primary : colors.background,
+                  backgroundColor: isSelected
+                    ? colors.primary
+                    : colors.background,
                   borderWidth: 1,
                   borderColor: isSelected ? colors.primary : colors.border,
                   opacity: pressed ? 0.8 : 1,
@@ -423,7 +456,13 @@ export function PermissionSelector({
                 }}
               >
                 {isSelected && (
-                  <Text style={{ color: "#ffffff", fontSize: 12, fontWeight: "bold" }}>
+                  <Text
+                    style={{
+                      color: "#ffffff",
+                      fontSize: 12,
+                      fontWeight: "bold",
+                    }}
+                  >
                     ✓
                   </Text>
                 )}
@@ -442,7 +481,9 @@ export function PermissionSelector({
                 <Text
                   style={{
                     fontSize: 10,
-                    color: isSelected ? "rgba(255, 255, 255, 0.8)" : colors.muted,
+                    color: isSelected
+                      ? "rgba(255, 255, 255, 0.8)"
+                      : colors.muted,
                     marginTop: 2,
                   }}
                 >
@@ -459,7 +500,7 @@ export function PermissionSelector({
 
 /**
  * Role Badge Component
- * 
+ *
  * Displays a role as a small badge
  */
 export function RoleBadge({
@@ -514,7 +555,7 @@ export function RoleBadge({
 
 /**
  * Permission Badge Component
- * 
+ *
  * Displays a permission as a small badge
  */
 export function PermissionBadge({

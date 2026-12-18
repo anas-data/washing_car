@@ -1,0 +1,56 @@
+{
+  "deviceProfiles": [
+    {
+      "deviceName": "Pixel 3",
+      "osVersion": "Android 12",
+      "screenSize": {
+        "width": 1080,
+        "height": 2160
+      },
+      "ram": "6GB"
+    },
+    {
+      "deviceName": "Samsung Galaxy S20",
+      "osVersion": "Android 11",
+      "screenSize": {
+        "width": 1440,
+        "height": 3200
+      },
+      "ram": "8GB"
+    }
+  ],
+  "testScenarios": [
+    {
+      "name": "Login Test",
+      "description": "Test user login functionality",
+      "steps": [
+        "Open app",
+        "Click on login button",
+        "Enter valid credentials",
+        "Verify user is redirected to home page"
+      ],
+      "expectedResult": "User should successfully log in"
+    },
+    {
+      "name": "Search Functionality Test",
+      "description": "Test search functionality in the app",
+      "steps": [
+        "Open app",
+        "Enter search term in search box",
+        "Click on search button",
+        "Verify search results are displayed"
+      ],
+      "expectedResult": "Search results should match the input query"
+    }
+  ],
+  "performanceBenchmarks": {
+    "maxLoadTime": "2s",
+    "maxMemoryUsage": "150MB",
+    "maxCPUUsage": "80%"
+  },
+  "reportingSettings": {
+    "reportFormat": "HTML",
+    "outputPath": "reports/android-testing-report.html",
+    "sendEmailReport": false
+  }
+}

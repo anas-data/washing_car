@@ -3,31 +3,31 @@
  * Ensures app works well on all device sizes and orientations
  */
 
-import React from 'react';
-import { Dimensions, Platform, useWindowDimensions } from 'react-native';
+import React from "react";
+import { Dimensions, Platform, useWindowDimensions } from "react-native";
 
 /**
  * Breakpoints for responsive design
  */
 export const BREAKPOINTS = {
-  xs: 0,      // Extra small (phones < 320px)
-  sm: 320,    // Small phones (320px - 480px)
-  md: 480,    // Medium phones (480px - 768px)
-  lg: 768,    // Tablets (768px - 1024px)
-  xl: 1024,   // Large tablets (1024px+)
+  xs: 0, // Extra small (phones < 320px)
+  sm: 320, // Small phones (320px - 480px)
+  md: 480, // Medium phones (480px - 768px)
+  lg: 768, // Tablets (768px - 1024px)
+  xl: 1024, // Large tablets (1024px+)
 };
 
 /**
  * Get current screen size category
  */
-export function getScreenSize(): 'xs' | 'sm' | 'md' | 'lg' | 'xl' {
-  const width = Dimensions.get('window').width;
+export function getScreenSize(): "xs" | "sm" | "md" | "lg" | "xl" {
+  const width = Dimensions.get("window").width;
 
-  if (width < BREAKPOINTS.sm) return 'xs';
-  if (width < BREAKPOINTS.md) return 'sm';
-  if (width < BREAKPOINTS.lg) return 'md';
-  if (width < BREAKPOINTS.xl) return 'lg';
-  return 'xl';
+  if (width < BREAKPOINTS.sm) return "xs";
+  if (width < BREAKPOINTS.md) return "sm";
+  if (width < BREAKPOINTS.lg) return "md";
+  if (width < BREAKPOINTS.xl) return "lg";
+  return "xl";
 }
 
 /**
@@ -117,7 +117,7 @@ export const RESPONSIVE_SPACING = {
  */
 export function useResponsive<T>(values: Record<string, T>): T {
   const screenSize = getScreenSize();
-  return values[screenSize] || values['md'];
+  return values[screenSize] || values["md"];
 }
 
 /**
@@ -143,7 +143,7 @@ export function useResponsiveDimensions() {
  * Get font size based on screen size
  */
 export function getResponsiveFontSize(
-  type: keyof typeof RESPONSIVE_FONT_SIZES['xs']
+  type: keyof (typeof RESPONSIVE_FONT_SIZES)["xs"],
 ): number {
   const screenSize = getScreenSize();
   return RESPONSIVE_FONT_SIZES[screenSize][type];
@@ -153,7 +153,7 @@ export function getResponsiveFontSize(
  * Get spacing based on screen size
  */
 export function getResponsiveSpacing(
-  size: keyof typeof RESPONSIVE_SPACING['xs']
+  size: keyof (typeof RESPONSIVE_SPACING)["xs"],
 ): number {
   const screenSize = getScreenSize();
   return RESPONSIVE_SPACING[screenSize][size];
@@ -166,13 +166,13 @@ export function getGridColumns(): number {
   const screenSize = getScreenSize();
 
   switch (screenSize) {
-    case 'xs':
-    case 'sm':
+    case "xs":
+    case "sm":
       return 1;
-    case 'md':
+    case "md":
       return 2;
-    case 'lg':
-    case 'xl':
+    case "lg":
+    case "xl":
       return 3;
     default:
       return 2;
@@ -183,20 +183,20 @@ export function getGridColumns(): number {
  * Platform-specific utilities
  */
 export const PLATFORM_SPECIFIC = {
-  isAndroid: Platform.OS === 'android',
-  isIOS: Platform.OS === 'ios',
-  isWeb: Platform.OS === 'web',
-  isNative: Platform.OS !== 'web',
+  isAndroid: Platform.OS === "android",
+  isIOS: Platform.OS === "ios",
+  isWeb: Platform.OS === "web",
+  isNative: Platform.OS !== "web",
 };
 
 /**
  * Get safe area insets for notch/home indicator
  */
 export function getSafeAreaInsets() {
-  const { width, height } = Dimensions.get('window');
-  
+  const { width, height } = Dimensions.get("window");
+
   // Approximate safe area insets based on device
-  if (Platform.OS === 'ios') {
+  if (Platform.OS === "ios") {
     // iPhone X and newer
     if (height > 800) {
       return { top: 44, bottom: 34, left: 0, right: 0 };
@@ -205,7 +205,7 @@ export function getSafeAreaInsets() {
     return { top: 20, bottom: 0, left: 0, right: 0 };
   }
 
-  if (Platform.OS === 'android') {
+  if (Platform.OS === "android") {
     // Android with notch
     if (height > 800) {
       return { top: 24, bottom: 0, left: 0, right: 0 };
@@ -220,13 +220,13 @@ export function getSafeAreaInsets() {
  * Responsive container styles
  */
 export function getContainerStyles() {
-  const { width } = Dimensions.get('window');
+  const { width } = Dimensions.get("window");
   const screenSize = getScreenSize();
 
   return {
-    paddingHorizontal: getResponsiveSpacing('lg'),
-    paddingVertical: getResponsiveSpacing('md'),
-    maxWidth: screenSize === 'xl' ? 1200 : '100%',
+    paddingHorizontal: getResponsiveSpacing("lg"),
+    paddingVertical: getResponsiveSpacing("md"),
+    maxWidth: screenSize === "xl" ? 1200 : "100%",
   };
 }
 
@@ -237,10 +237,10 @@ export function getButtonStyles() {
   const screenSize = getScreenSize();
 
   return {
-    paddingHorizontal: getResponsiveSpacing('lg'),
-    paddingVertical: getResponsiveSpacing('sm'),
-    borderRadius: screenSize === 'xs' ? 8 : 12,
-    minHeight: screenSize === 'xs' ? 40 : 48,
+    paddingHorizontal: getResponsiveSpacing("lg"),
+    paddingVertical: getResponsiveSpacing("sm"),
+    borderRadius: screenSize === "xs" ? 8 : 12,
+    minHeight: screenSize === "xs" ? 40 : 48,
   };
 }
 
@@ -251,9 +251,9 @@ export function getCardStyles() {
   const screenSize = getScreenSize();
 
   return {
-    padding: getResponsiveSpacing('md'),
-    borderRadius: screenSize === 'xs' ? 8 : 12,
-    marginBottom: getResponsiveSpacing('md'),
+    padding: getResponsiveSpacing("md"),
+    borderRadius: screenSize === "xs" ? 8 : 12,
+    marginBottom: getResponsiveSpacing("md"),
   };
 }
 
@@ -264,7 +264,7 @@ export function isLowMemoryDevice(): boolean {
   // Approximate check based on screen size
   // Smaller screens often mean older devices
   const screenSize = getScreenSize();
-  return screenSize === 'xs' || screenSize === 'sm';
+  return screenSize === "xs" || screenSize === "sm";
 }
 
 /**
@@ -294,9 +294,9 @@ export function getLowEndDeviceOptimizations() {
  */
 export function getOptimalImageDimensions(
   originalWidth: number,
-  originalHeight: number
+  originalHeight: number,
 ): { width: number; height: number } {
-  const { width: screenWidth } = Dimensions.get('window');
+  const { width: screenWidth } = Dimensions.get("window");
   const maxWidth = Math.min(screenWidth - 32, 600); // 32px padding
 
   if (originalWidth <= maxWidth) {
@@ -317,11 +317,11 @@ export function getTextInputStyles() {
   const screenSize = getScreenSize();
 
   return {
-    fontSize: getResponsiveFontSize('body'),
-    paddingHorizontal: getResponsiveSpacing('md'),
-    paddingVertical: getResponsiveSpacing('sm'),
-    borderRadius: screenSize === 'xs' ? 6 : 8,
-    minHeight: screenSize === 'xs' ? 40 : 48,
+    fontSize: getResponsiveFontSize("body"),
+    paddingHorizontal: getResponsiveSpacing("md"),
+    paddingVertical: getResponsiveSpacing("sm"),
+    borderRadius: screenSize === "xs" ? 6 : 8,
+    minHeight: screenSize === "xs" ? 40 : 48,
   };
 }
 
@@ -332,13 +332,13 @@ export function getListItemHeight(): number {
   const screenSize = getScreenSize();
 
   switch (screenSize) {
-    case 'xs':
+    case "xs":
       return 60;
-    case 'sm':
+    case "sm":
       return 70;
-    case 'md':
-    case 'lg':
-    case 'xl':
+    case "md":
+    case "lg":
+    case "xl":
       return 80;
     default:
       return 70;

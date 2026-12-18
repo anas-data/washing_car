@@ -1,60 +1,81 @@
 import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
-import net from "net";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
+import helmet from "helmet";
+import { rateLimit } from "express-rate-limit";
 import { registerOAuthRoutes } from "./oauth";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
+import { createCorsMiddleware } from "./cors";
+import { ENV } from "./env";
 
-function isPortAvailable(port: number): Promise<boolean> {
-  return new Promise((resolve) => {
-    const server = net.createServer();
-    server.listen(port, () => {
-      server.close(() => resolve(true));
-    });
-    server.on("error", () => resolve(false));
-  });
-}
+/**
+ * Fail fast on missing configuration: an empty JWT_SECRET makes session
+ * creation fail deep inside the OAuth callback with a cryptic jose error,
+ * and without DATABASE_URL every data endpoint is dead on arrival.
+ */
+function assertRequiredEnv(): void {
+  const missing: string[] = [];
+  if (!ENV.cookieSecret) missing.push("JWT_SECRET");
+  if (!ENV.databaseUrl) missing.push("DATABASE_URL");
 
-async function findAvailablePort(startPort: number = 3000): Promise<number> {
-  for (let port = startPort; port < startPort + 20; port++) {
-    if (await isPortAvailable(port)) {
-      return port;
-    }
+  if (missing.length > 0) {
+    console.error(
+      `[api] Missing required environment variables: ${missing.join(", ")}`,
+    );
+    console.error(
+      "[api] Copy .env.example to .env and fill in the values, then restart.",
+    );
+    process.exit(1);
   }
-  throw new Error(`No available port found starting from ${startPort}`);
+
+  if (!ENV.oAuthServerUrl) {
+    console.warn(
+      "[api] WARNING: OAUTH_SERVER_URL is not configured — login will not work.",
+    );
+  }
 }
 
 async function startServer() {
+  assertRequiredEnv();
+
   const app = express();
   const server = createServer(app);
 
-  // Enable CORS for all routes - reflect the request origin to support credentials
-  app.use((req, res, next) => {
-    const origin = req.headers.origin;
-    if (origin) {
-      res.header("Access-Control-Allow-Origin", origin);
-    }
-    res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-    res.header(
-      "Access-Control-Allow-Headers",
-      "Origin, X-Requested-With, Content-Type, Accept, Authorization",
-    );
-    res.header("Access-Control-Allow-Credentials", "true");
+  // Security headers (API-only defaults) + basic abuse protection.
+  app.use(helmet());
+  app.use(
+    "/api",
+    rateLimit({
+      windowMs: 60_000,
+      limit: 300, // generous enough for polling/batching, stops scripted abuse
+      standardHeaders: "draft-7",
+      legacyHeaders: false,
+      skip: (req) => req.path === "/health",
+    }),
+  );
 
-    // Handle preflight requests
-    if (req.method === "OPTIONS") {
-      res.sendStatus(200);
-      return;
-    }
-    next();
-  });
+  // Strict CORS allow-list (see ./cors.ts) — never reflect arbitrary origins.
+  app.use(createCorsMiddleware());
 
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
   registerOAuthRoutes(app);
+
+  // Friendly entry point for the preview / service root.
+  app.get("/", (_req, res) => {
+    res.json({
+      service: "carwash-inventory API",
+      status: "ok",
+      endpoints: {
+        health: "/api/health",
+        trpc: "/api/trpc",
+        oauthCallback: "/api/oauth/callback",
+      },
+    });
+  });
 
   app.get("/api/health", (_req, res) => {
     res.json({ ok: true, timestamp: Date.now() });
@@ -68,16 +89,27 @@ async function startServer() {
     }),
   );
 
-  const preferredPort = parseInt(process.env.PORT || "3000");
-  const port = await findAvailablePort(preferredPort);
+  const port = parseInt(process.env.PORT || "3000", 10);
 
-  if (port !== preferredPort) {
-    console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
-  }
+  // The client derives the API URL from a fixed port mapping (8081 -> 3000),
+  // so silently moving to another port would break every request. Fail loudly.
+  server.once("error", (err: NodeJS.ErrnoException) => {
+    if (err.code === "EADDRINUSE") {
+      console.error(
+        `[api] Port ${port} is already in use. Stop the other process or set PORT to a different value.`,
+      );
+    } else {
+      console.error("[api] Failed to start server:", err);
+    }
+    process.exit(1);
+  });
 
   server.listen(port, () => {
     console.log(`[api] server listening on port ${port}`);
   });
 }
 
-startServer().catch(console.error);
+startServer().catch((error) => {
+  console.error("[api] Fatal startup error:", error);
+  process.exit(1);
+});

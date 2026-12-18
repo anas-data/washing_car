@@ -1,8 +1,16 @@
-import { ScrollView, Text, View, Pressable, TextInput, FlatList } from "react-native";
+import {
+  ScrollView,
+  Text,
+  View,
+  Pressable,
+  TextInput,
+  FlatList,
+} from "react-native";
 import { useState, useEffect } from "react";
+import { RouteGuard } from "@/components/route-guard";
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
-// import { useRouter } from "expo-router";
+import { trpc } from "@/lib/trpc";
 import * as Haptics from "expo-haptics";
 
 interface User {
@@ -17,10 +25,10 @@ interface User {
 
 /**
  * Users Management Screen
- * 
+ *
  * Displays a list of users with search, filtering, and management options
  */
-export default function UsersScreen() {
+function UsersScreenInner() {
   const colors = useColors();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
@@ -28,51 +36,28 @@ export default function UsersScreen() {
   const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Mock data - replace with actual API call
-  useEffect(() => {
-    const mockUsers: User[] = [
-      {
-        id: 1,
-        name: "أحمد محمد",
-        email: "ahmed@example.com",
-        role: "admin",
-        status: "active",
-        lastSignedIn: new Date(Date.now() - 1000 * 60 * 5).toISOString(),
-        createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString(),
-      },
-      {
-        id: 2,
-        name: "فاطمة علي",
-        email: "fatima@example.com",
-        role: "employee",
-        status: "active",
-        lastSignedIn: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
-        createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 20).toISOString(),
-      },
-      {
-        id: 3,
-        name: "محمود حسن",
-        email: "mahmoud@example.com",
-        role: "reviewer",
-        status: "active",
-        lastSignedIn: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
-        createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 15).toISOString(),
-      },
-      {
-        id: 4,
-        name: "سارة إبراهيم",
-        email: "sarah@example.com",
-        role: "employee",
-        status: "inactive",
-        lastSignedIn: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(),
-        createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(),
-      },
-    ];
+  // Real users from the API (admin-only endpoint)
+  const usersQuery = trpc.users.list.useQuery();
 
-    setUsers(mockUsers);
-    setFilteredUsers(mockUsers);
-    setLoading(false);
-  }, []);
+  useEffect(() => {
+    if (usersQuery.data) {
+      const mapped: User[] = usersQuery.data.map((u) => ({
+        id: u.id,
+        name: u.name ?? "بدون اسم",
+        email: u.email ?? "—",
+        role: u.role,
+        status: "active",
+        lastSignedIn: new Date(u.lastSignedIn).toISOString(),
+        createdAt: new Date(u.createdAt).toISOString(),
+      }));
+      setUsers(mapped);
+      setFilteredUsers(mapped);
+      setLoading(false);
+    } else if (usersQuery.error) {
+      // e.g. non-admin session -> show the empty state instead of hanging
+      setLoading(false);
+    }
+  }, [usersQuery.data, usersQuery.error]);
 
   // Filter users based on search and role
   useEffect(() => {
@@ -81,8 +66,7 @@ export default function UsersScreen() {
     if (searchQuery.trim()) {
       filtered = filtered.filter(
         (user) =>
-          user.name.includes(searchQuery) ||
-          user.email.includes(searchQuery)
+          user.name.includes(searchQuery) || user.email.includes(searchQuery),
       );
     }
 
@@ -191,7 +175,8 @@ export default function UsersScreen() {
             paddingHorizontal: 8,
             paddingVertical: 4,
             borderRadius: 6,
-            backgroundColor: item.status === "active" ? colors.success : colors.muted,
+            backgroundColor:
+              item.status === "active" ? colors.success : colors.muted,
             marginLeft: 8,
           }}
         >
@@ -390,7 +375,9 @@ export default function UsersScreen() {
         </View>
 
         {/* Users List */}
-        <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32 }}>
+        <View
+          style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32 }}
+        >
           {loading ? (
             <View
               style={{
@@ -443,5 +430,13 @@ export default function UsersScreen() {
         </View>
       </ScrollView>
     </ScreenContainer>
+  );
+}
+
+export default function UsersScreen() {
+  return (
+    <RouteGuard>
+      <UsersScreenInner />
+    </RouteGuard>
   );
 }

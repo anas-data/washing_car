@@ -15,6 +15,7 @@ import { useRouter } from "expo-router";
 import { useAuth } from "@/hooks/use-auth";
 import * as Haptics from "expo-haptics";
 import { localAuth } from "@/lib/local-auth";
+import { startOAuthLogin, OAUTH_PORTAL_URL, APP_ID } from "@/constants/oauth";
 
 // Force RTL layout for Arabic
 if (typeof I18nManager !== "undefined" && I18nManager.forceRTL) {
@@ -29,6 +30,7 @@ export default function LoginScreen() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState(false);
 
   // If user is already authenticated, redirect to home
   useEffect(() => {
@@ -79,13 +81,25 @@ export default function LoginScreen() {
     }
   };
 
-  const handleGuestAccess = async () => {
+  const handleOAuthLogin = async () => {
     try {
-      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      // Navigate to home as guest (public endpoints only)
-      router.replace("/(tabs)");
+      setOauthLoading(true);
+      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      if (!OAUTH_PORTAL_URL || !APP_ID) {
+        Alert.alert(
+          "غير مُهيأ",
+          "تسجيل الدخول غير متاح: أضف EXPO_PUBLIC_OAUTH_PORTAL_URL و EXPO_PUBLIC_APP_ID إلى ملف .env",
+        );
+        return;
+      }
+      // Web: redirects to the OAuth portal. Native: opens the system browser
+      // and returns through the deep-link callback (app/oauth/callback).
+      await startOAuthLogin();
     } catch (error) {
-      console.error("[Login] Guest access error:", error);
+      console.error("[Login] OAuth error:", error);
+      Alert.alert("خطأ", "فشل بدء تسجيل الدخول");
+    } finally {
+      setOauthLoading(false);
     }
   };
 
@@ -130,160 +144,173 @@ export default function LoginScreen() {
             </Text>
           </View>
 
-          {/* Login Form */}
+          {/* Primary login: real OAuth flow */}
           <View className="mb-8">
-            {/* Username/Email Input */}
-            <View className="mb-4">
-              <Text
-                className="mb-2 text-sm font-semibold text-foreground"
-                style={{ textAlign: "right" }}
-              >
-                اسم المستخدم أو البريد الإلكتروني
-              </Text>
-              <TextInput
-                placeholder="أدخل اسم المستخدم أو البريد الإلكتروني"
-                placeholderTextColor={colors.muted}
-                value={username}
-                onChangeText={setUsername}
-                editable={!isLoading}
-                style={{
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                  borderWidth: 1,
-                  borderRadius: 8,
-                  padding: 12,
-                  fontSize: 14,
-                  color: colors.foreground,
-                  textAlign: "right",
-                }}
-              />
-            </View>
-
-            {/* Password Input */}
-            <View className="mb-6">
-              <Text
-                className="mb-2 text-sm font-semibold text-foreground"
-                style={{ textAlign: "right" }}
-              >
-                كلمة المرور
-              </Text>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                  borderWidth: 1,
-                  borderRadius: 8,
-                  paddingRight: 12,
-                }}
-              >
-                <TextInput
-                  placeholder="أدخل كلمة المرور"
-                  placeholderTextColor={colors.muted}
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry={!showPassword}
-                  editable={!isLoading}
-                  style={{
-                    flex: 1,
-                    padding: 12,
-                    fontSize: 14,
-                    color: colors.foreground,
-                    textAlign: "right",
-                  }}
-                />
-                <Pressable
-                  onPress={() => setShowPassword(!showPassword)}
-                  style={{ paddingLeft: 12 }}
-                >
-                  <Text className="text-lg">{showPassword ? "👁️" : "👁️‍🗨️"}</Text>
-                </Pressable>
-              </View>
-            </View>
-
-            {/* Login Button */}
             <Pressable
-              onPress={handleLogin}
-              disabled={isLoading}
+              onPress={handleOAuthLogin}
+              disabled={oauthLoading}
               style={({ pressed }) => [
                 {
                   backgroundColor: colors.primary,
                   borderRadius: 8,
                   padding: 14,
                   alignItems: "center",
-                  opacity: pressed || isLoading ? 0.8 : 1,
+                  opacity: pressed || oauthLoading ? 0.8 : 1,
                 },
               ]}
             >
-              {isLoading ? (
+              {oauthLoading ? (
                 <ActivityIndicator color={colors.background} size="small" />
               ) : (
                 <Text
-                  className="text-base font-semibold text-background"
-                  style={{ textAlign: "center" }}
+                  className="text-base font-semibold"
+                  style={{ color: colors.background, textAlign: "center" }}
                 >
-                  تسجيل الدخول
+                  تسجيل الدخول عبر الحساب
                 </Text>
               )}
             </Pressable>
           </View>
 
-          {/* Demo Credentials */}
-          <View
-            className="mb-8 rounded-lg p-4"
-            style={{ backgroundColor: colors.surface }}
-          >
-            <Text
-              className="mb-3 text-sm font-semibold text-foreground"
-              style={{ textAlign: "right" }}
-            >
-              بيانات تجريبية:
-            </Text>
-            <View className="gap-2">
-              <Text
-                className="text-xs text-muted"
-                style={{ textAlign: "right" }}
-              >
-                👤 اسم المستخدم: admin
-              </Text>
-              <Text
-                className="text-xs text-muted"
-                style={{ textAlign: "right" }}
-              >
-                🔑 كلمة المرور: admin123
-              </Text>
-              <Text
-                className="mt-2 text-xs text-muted"
-                style={{ textAlign: "right" }}
-              >
-                أو استخدم: employee / emp123
-              </Text>
-            </View>
-          </View>
+          {/* Demo username/password login — development builds only.
+              Production builds authenticate through the OAuth button above. */}
+          {__DEV__ && (
+            <>
+              {/* Login Form */}
+              <View className="mb-8">
+                {/* Username/Email Input */}
+                <View className="mb-4">
+                  <Text
+                    className="mb-2 text-sm font-semibold text-foreground"
+                    style={{ textAlign: "right" }}
+                  >
+                    اسم المستخدم أو البريد الإلكتروني
+                  </Text>
+                  <TextInput
+                    placeholder="أدخل اسم المستخدم أو البريد الإلكتروني"
+                    placeholderTextColor={colors.muted}
+                    value={username}
+                    onChangeText={setUsername}
+                    editable={!isLoading}
+                    style={{
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                      borderWidth: 1,
+                      borderRadius: 8,
+                      padding: 12,
+                      fontSize: 14,
+                      color: colors.foreground,
+                      textAlign: "right",
+                    }}
+                  />
+                </View>
 
-          {/* Guest Access Button */}
-          <Pressable
-            onPress={handleGuestAccess}
-            disabled={isLoading}
-            style={({ pressed }) => [
-              {
-                borderColor: colors.primary,
-                borderWidth: 1,
-                borderRadius: 8,
-                padding: 14,
-                alignItems: "center",
-                opacity: pressed || isLoading ? 0.7 : 1,
-              },
-            ]}
-          >
-            <Text
-              className="text-base font-semibold"
-              style={{ color: colors.primary, textAlign: "center" }}
-            >
-              المتابعة كزائر
-            </Text>
-          </Pressable>
+                {/* Password Input */}
+                <View className="mb-6">
+                  <Text
+                    className="mb-2 text-sm font-semibold text-foreground"
+                    style={{ textAlign: "right" }}
+                  >
+                    كلمة المرور
+                  </Text>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                      borderWidth: 1,
+                      borderRadius: 8,
+                      paddingRight: 12,
+                    }}
+                  >
+                    <TextInput
+                      placeholder="أدخل كلمة المرور"
+                      placeholderTextColor={colors.muted}
+                      value={password}
+                      onChangeText={setPassword}
+                      secureTextEntry={!showPassword}
+                      editable={!isLoading}
+                      style={{
+                        flex: 1,
+                        padding: 12,
+                        fontSize: 14,
+                        color: colors.foreground,
+                        textAlign: "right",
+                      }}
+                    />
+                    <Pressable
+                      onPress={() => setShowPassword(!showPassword)}
+                      style={{ paddingLeft: 12 }}
+                    >
+                      <Text className="text-lg">
+                        {showPassword ? "👁️" : "👁️‍🗨️"}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+
+                {/* Login Button */}
+                <Pressable
+                  onPress={handleLogin}
+                  disabled={isLoading}
+                  style={({ pressed }) => [
+                    {
+                      backgroundColor: colors.primary,
+                      borderRadius: 8,
+                      padding: 14,
+                      alignItems: "center",
+                      opacity: pressed || isLoading ? 0.8 : 1,
+                    },
+                  ]}
+                >
+                  {isLoading ? (
+                    <ActivityIndicator color={colors.background} size="small" />
+                  ) : (
+                    <Text
+                      className="text-base font-semibold text-background"
+                      style={{ textAlign: "center" }}
+                    >
+                      تسجيل الدخول
+                    </Text>
+                  )}
+                </Pressable>
+              </View>
+
+              {/* Demo Credentials */}
+              <View
+                className="mb-8 rounded-lg p-4"
+                style={{ backgroundColor: colors.surface }}
+              >
+                <Text
+                  className="mb-3 text-sm font-semibold text-foreground"
+                  style={{ textAlign: "right" }}
+                >
+                  بيانات تجريبية:
+                </Text>
+                <View className="gap-2">
+                  <Text
+                    className="text-xs text-muted"
+                    style={{ textAlign: "right" }}
+                  >
+                    👤 اسم المستخدم: admin
+                  </Text>
+                  <Text
+                    className="text-xs text-muted"
+                    style={{ textAlign: "right" }}
+                  >
+                    🔑 كلمة المرور: admin123
+                  </Text>
+                  <Text
+                    className="mt-2 text-xs text-muted"
+                    style={{ textAlign: "right" }}
+                  >
+                    أو استخدم: employee / emp123
+                  </Text>
+                </View>
+              </View>
+            </>
+          )}
 
           {/* Footer */}
           <View className="mt-12 items-center">

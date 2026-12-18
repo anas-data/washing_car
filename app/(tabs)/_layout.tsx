@@ -37,7 +37,9 @@ export default function TabLayout() {
           name="index"
           options={{
             title: "الرئيسية",
-            tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
+            tabBarIcon: ({ color }) => (
+              <IconSymbol size={28} name="house.fill" color={color} />
+            ),
           }}
         />
         <Tabs.Screen
@@ -56,37 +58,56 @@ export default function TabLayout() {
           name="messages"
           options={{
             title: "المحادثات",
-            tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
+            tabBarIcon: ({ color }) => (
+              <IconSymbol size={28} name="paperplane.fill" color={color} />
+            ),
           }}
         />
         <Tabs.Screen
           name="notes"
           options={{
             title: "الملاحظات",
-            tabBarIcon: ({ color }) => <IconSymbol size={28} name="doc.text.fill" color={color} />,
+            tabBarIcon: ({ color }) => (
+              <IconSymbol size={28} name="doc.text.fill" color={color} />
+            ),
           }}
         />
         <Tabs.Screen
           name="backup"
           options={{
             title: "النسخ الاحتياطي",
-            tabBarIcon: ({ color }) => <IconSymbol size={28} name="doc.text.fill" color={color} />,
+            tabBarIcon: ({ color }) => (
+              <IconSymbol size={28} name="doc.text.fill" color={color} />
+            ),
           }}
         />
-      <Tabs.Screen
-        name="search"
-        options={{
-          title: "البحث",
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="magnifyingglass" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="excel-manager"
-        options={{
-          title: "Excel",
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="doc.text.fill" color={color} />,
-        }}
-      />
+        <Tabs.Screen
+          name="search"
+          options={{
+            title: "البحث",
+            tabBarIcon: ({ color }) => (
+              <IconSymbol size={28} name="magnifyingglass" color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="excel-manager"
+          options={{
+            title: "Excel",
+            tabBarIcon: ({ color }) => (
+              <IconSymbol size={28} name="doc.text.fill" color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="invoices"
+          options={{
+            title: "الفواتير",
+            tabBarIcon: ({ color }) => (
+              <IconSymbol size={28} name="doc.text.fill" color={color} />
+            ),
+          }}
+        />
       </Tabs>
     </RouteGuard>
   );

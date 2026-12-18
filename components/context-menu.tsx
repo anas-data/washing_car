@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import { View, Pressable, Text, Modal, I18nManager } from 'react-native';
-import * as Haptics from 'expo-haptics';
-import { useColors } from '@/hooks/use-colors';
-import { cn } from '@/lib/utils';
+import React, { useState } from "react";
+import { View, Pressable, Text, Modal, I18nManager } from "react-native";
+import * as Haptics from "expo-haptics";
+import { useColors } from "@/hooks/use-colors";
+import { cn } from "@/lib/utils";
 
 I18nManager.forceRTL(true);
 
@@ -11,7 +11,7 @@ export interface ContextMenuItem {
   label: string;
   icon?: string;
   onPress: () => void;
-  variant?: 'default' | 'danger' | 'success';
+  variant?: "default" | "danger" | "success";
   disabled?: boolean;
 }
 
@@ -19,7 +19,7 @@ export interface ContextMenuProps {
   items: ContextMenuItem[];
   triggerLabel?: string;
   triggerIcon?: string;
-  position?: 'top' | 'bottom';
+  position?: "top" | "bottom";
 }
 
 /**
@@ -28,9 +28,9 @@ export interface ContextMenuProps {
  */
 export function ContextMenu({
   items,
-  triggerLabel = 'المزيد',
-  triggerIcon = '⋯',
-  position = 'bottom',
+  triggerLabel = "المزيد",
+  triggerIcon = "⋯",
+  position = "bottom",
 }: ContextMenuProps) {
   const [isVisible, setIsVisible] = useState(false);
   const colors = useColors();
@@ -89,9 +89,9 @@ export function ContextMenu({
                   onPress={() => handleItemPress(item)}
                   disabled={item.disabled}
                   className={cn(
-                    'flex-row items-center px-4 py-4 border-b border-border active:bg-background',
-                    item.disabled && 'opacity-50',
-                    index === items.length - 1 && 'border-b-0'
+                    "flex-row items-center px-4 py-4 border-b border-border active:bg-background",
+                    item.disabled && "opacity-50",
+                    index === items.length - 1 && "border-b-0",
                   )}
                 >
                   {/* Icon */}
@@ -102,12 +102,12 @@ export function ContextMenu({
                   {/* Label */}
                   <Text
                     className={cn(
-                      'flex-1 font-semibold text-lg',
-                      item.variant === 'danger' && 'text-error',
-                      item.variant === 'success' && 'text-success',
-                      item.variant !== 'danger' &&
-                        item.variant !== 'success' &&
-                        'text-foreground'
+                      "flex-1 font-semibold text-lg",
+                      item.variant === "danger" && "text-error",
+                      item.variant === "success" && "text-success",
+                      item.variant !== "danger" &&
+                        item.variant !== "success" &&
+                        "text-foreground",
                     )}
                   >
                     {item.label}

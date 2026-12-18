@@ -186,7 +186,8 @@ export function ActivityLog({
                 color: colors.foreground,
               }}
             >
-              <Text style={{ fontWeight: "600" }}>العنصر:</Text> {item.entityName}
+              <Text style={{ fontWeight: "600" }}>العنصر:</Text>{" "}
+              {item.entityName}
             </Text>
           </View>
         )}
