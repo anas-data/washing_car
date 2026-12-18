@@ -337,8 +337,7 @@ export function ApprovalCommentsCard({
               key={comment.id}
               style={{
                 paddingBottom: index < recentComments.length - 1 ? 8 : 0,
-                borderBottomWidth:
-                  index < recentComments.length - 1 ? 1 : 0,
+                borderBottomWidth: index < recentComments.length - 1 ? 1 : 0,
                 borderBottomColor: colors.border,
               }}
             >

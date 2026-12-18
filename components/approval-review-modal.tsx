@@ -220,7 +220,7 @@ export function ApprovalReviewModal({
                 <View
                   style={{
                     backgroundColor: getOperationTypeColor(
-                      operation.operationType
+                      operation.operationType,
                     ),
                     borderRadius: 6,
                     paddingHorizontal: 8,

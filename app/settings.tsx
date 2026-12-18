@@ -1,5 +1,13 @@
-import { ScrollView, Text, View, Pressable, I18nManager, Alert } from "react-native";
+import {
+  ScrollView,
+  Text,
+  View,
+  Pressable,
+  I18nManager,
+  Alert,
+} from "react-native";
 import { useState } from "react";
+import { RouteGuard } from "@/components/route-guard";
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/hooks/use-auth";
@@ -9,7 +17,7 @@ import * as SecureStore from "expo-secure-store";
 
 I18nManager.forceRTL(true);
 
-export default function SettingsScreen() {
+function SettingsScreenInner() {
   const colors = useColors();
   const { user, logout } = useAuth();
   const router = useRouter();
@@ -32,7 +40,9 @@ export default function SettingsScreen() {
             router.replace("/");
           } catch (error) {
             Alert.alert("خطأ", "فشل تسجيل الخروج");
-            await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+            await Haptics.notificationAsync(
+              Haptics.NotificationFeedbackType.Error,
+            );
           } finally {
             setLoading(false);
           }
@@ -97,9 +107,7 @@ export default function SettingsScreen() {
           )}
         </View>
       </View>
-      {onPress && (
-        <Text style={{ fontSize: 16, color: colors.muted }}>›</Text>
-      )}
+      {onPress && <Text style={{ fontSize: 16, color: colors.muted }}>›</Text>}
     </Pressable>
   );
 
@@ -123,7 +131,9 @@ export default function SettingsScreen() {
     <ScreenContainer className="bg-background">
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Header */}
-        <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12 }}>
+        <View
+          style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12 }}
+        >
           <Text
             style={{
               fontSize: 24,
@@ -150,7 +160,9 @@ export default function SettingsScreen() {
           }}
         >
           <View style={{ marginBottom: 12 }}>
-            <Text style={{ fontSize: 12, color: colors.muted, marginBottom: 4 }}>
+            <Text
+              style={{ fontSize: 12, color: colors.muted, marginBottom: 4 }}
+            >
               الاسم
             </Text>
             <Text
@@ -165,7 +177,9 @@ export default function SettingsScreen() {
           </View>
 
           <View style={{ marginBottom: 12 }}>
-            <Text style={{ fontSize: 12, color: colors.muted, marginBottom: 4 }}>
+            <Text
+              style={{ fontSize: 12, color: colors.muted, marginBottom: 4 }}
+            >
               البريد الإلكتروني
             </Text>
             <Text
@@ -180,7 +194,9 @@ export default function SettingsScreen() {
           </View>
 
           <View>
-            <Text style={{ fontSize: 12, color: colors.muted, marginBottom: 4 }}>
+            <Text
+              style={{ fontSize: 12, color: colors.muted, marginBottom: 4 }}
+            >
               الدور
             </Text>
             <View
@@ -231,7 +247,10 @@ export default function SettingsScreen() {
           value="فاتح / داكن"
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            Alert.alert("المظهر", "يتم اختيار المظهر تلقائياً بناءً على إعدادات النظام");
+            Alert.alert(
+              "المظهر",
+              "يتم اختيار المظهر تلقائياً بناءً على إعدادات النظام",
+            );
           }}
         />
         <SettingItem
@@ -240,7 +259,10 @@ export default function SettingsScreen() {
           value="مفعلة"
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            Alert.alert("الإشعارات", "الإشعارات مفعلة - ستتلقى تنبيهات عند العمليات المهمة");
+            Alert.alert(
+              "الإشعارات",
+              "الإشعارات مفعلة - ستتلقى تنبيهات عند العمليات المهمة",
+            );
           }}
         />
         <SettingItem
@@ -297,7 +319,7 @@ export default function SettingsScreen() {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             Alert.alert(
               "حول التطبيق",
-              "منفذ السلامة - نظام إدارة مخزون مغسلة السيارات\n\nالإصدار: 1.0.0\n\nتم تطويره بواسطة فريق التطوير المتخصص"
+              "منفذ السلامة - نظام إدارة مخزون مغسلة السيارات\n\nالإصدار: 1.0.0\n\nتم تطويره بواسطة فريق التطوير المتخصص",
             );
           }}
         />
@@ -308,7 +330,7 @@ export default function SettingsScreen() {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             Alert.alert(
               "شروط الاستخدام",
-              "يجب على المستخدمين الالتزام بسياسات الاستخدام والحفاظ على سرية بيانات النظام"
+              "يجب على المستخدمين الالتزام بسياسات الاستخدام والحفاظ على سرية بيانات النظام",
             );
           }}
         />
@@ -319,7 +341,7 @@ export default function SettingsScreen() {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             Alert.alert(
               "سياسة الخصوصية",
-              "نحن نحافظ على خصوصية بيانات المستخدمين ولا نشاركها مع أطراف ثالثة"
+              "نحن نحافظ على خصوصية بيانات المستخدمين ولا نشاركها مع أطراف ثالثة",
             );
           }}
         />
@@ -363,5 +385,13 @@ export default function SettingsScreen() {
         </View>
       </ScrollView>
     </ScreenContainer>
+  );
+}
+
+export default function SettingsScreen() {
+  return (
+    <RouteGuard>
+      <SettingsScreenInner />
+    </RouteGuard>
   );
 }

@@ -1,9 +1,31 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { COOKIE_NAME } from "../shared/const.js";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import * as db from "./db";
+
+function forbidden(message: string): TRPCError {
+  return new TRPCError({ code: "FORBIDDEN", message });
+}
+
+/**
+ * IDOR guard: the caller must be a participant of the conversation.
+ */
+async function assertConversationParticipant(
+  conversationId: number,
+  userId: number,
+): Promise<void> {
+  const conversation = await db.getConversationById(conversationId);
+  if (
+    !conversation ||
+    (conversation.participantOneId !== userId &&
+      conversation.participantTwoId !== userId)
+  ) {
+    throw forbidden("ليست لديك صلاحية للوصول إلى هذه المحادثة");
+  }
+}
 
 export const appRouter = router({
   // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -17,18 +39,6 @@ export const appRouter = router({
         success: true,
       } as const;
     }),
-  }),
-
-  // ============================================================================
-  // PUBLIC TEST ENDPOINTS (For development/testing without authentication)
-  // ============================================================================
-
-  test: router({
-    vehicles: publicProcedure.query(() => db.getAllVehicles()),
-    parts: publicProcedure.query(() => db.getAllParts()),
-    lowStockParts: publicProcedure.query(() => db.getLowStockParts()),
-    operations: publicProcedure.query(() => db.getAllOperations()),
-    pendingOperations: publicProcedure.query(() => db.getPendingOperations()),
   }),
 
   // ============================================================================
@@ -53,13 +63,15 @@ export const appRouter = router({
           name: z.string().min(1),
           plateNumber: z.string().min(1),
           driverName: z.string().min(1),
-          status: z.enum(["active", "inactive", "maintenance"]).default("active"),
+          status: z
+            .enum(["active", "inactive", "maintenance"])
+            .default("active"),
           lastMaintenanceDate: z.date().optional(),
-        })
+        }),
       )
       .mutation(({ input, ctx }) => {
         if (ctx.user.role !== "admin") {
-          throw new Error("غير مصرح لك بإنشاء مركبات جديدة");
+          throw forbidden("غير مصرح لك بإنشاء مركبات جديدة");
         }
         return db.createVehicle(input);
       }),
@@ -76,11 +88,11 @@ export const appRouter = router({
             status: z.enum(["active", "inactive", "maintenance"]).optional(),
             lastMaintenanceDate: z.date().optional(),
           }),
-        })
+        }),
       )
       .mutation(({ input, ctx }) => {
         if (ctx.user.role !== "admin") {
-          throw new Error("غير مصرح لك بتحديث المركبات");
+          throw forbidden("غير مصرح لك بتحديث المركبات");
         }
         return db.updateVehicle(input.id, input.data);
       }),
@@ -89,7 +101,7 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(({ input, ctx }) => {
         if (ctx.user.role !== "admin") {
-          throw new Error("غير مصرح لك بحذف المركبات");
+          throw forbidden("غير مصرح لك بحذف المركبات");
         }
         return db.deleteVehicle(input.id);
       }),
@@ -128,11 +140,11 @@ export const appRouter = router({
           quantityRequired: z.number().int().min(0),
           alertThreshold: z.number().int().min(0),
           cost: z.string(),
-        })
+        }),
       )
       .mutation(({ input, ctx }) => {
         if (ctx.user.role !== "admin") {
-          throw new Error("غير مصرح لك بإنشاء قطع جديدة");
+          throw forbidden("غير مصرح لك بإنشاء قطع جديدة");
         }
         return db.createPart(input);
       }),
@@ -152,11 +164,11 @@ export const appRouter = router({
             alertThreshold: z.number().int().optional(),
             cost: z.string().optional(),
           }),
-        })
+        }),
       )
       .mutation(({ input, ctx }) => {
         if (ctx.user.role !== "admin") {
-          throw new Error("غير مصرح لك بتحديث القطع");
+          throw forbidden("غير مصرح لك بتحديث القطع");
         }
         return db.updatePart(input.id, input.data);
       }),
@@ -165,7 +177,7 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(({ input, ctx }) => {
         if (ctx.user.role !== "admin") {
-          throw new Error("غير مصرح لك بحذف القطع");
+          throw forbidden("غير مصرح لك بحذف القطع");
         }
         return db.deletePart(input.id);
       }),
@@ -201,7 +213,7 @@ export const appRouter = router({
           quantity: z.number().int().positive(),
           driverName: z.string().min(1),
           notes: z.string().optional(),
-        })
+        }),
       )
       .mutation(async ({ input, ctx }) => {
         const code = `OP-${Date.now()}`;
@@ -228,10 +240,36 @@ export const appRouter = router({
         z.object({
           id: z.number(),
           status: z.enum(["pending", "approved", "rejected"]),
-        })
+        }),
       )
-      .mutation(({ input, ctx }) => {
-        return db.updateOperationStatus(input.id, input.status, ctx.user.id, new Date());
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") {
+          throw forbidden("غير مصرح لك بتحديث حالة العمليات");
+        }
+        if (input.status === "pending") {
+          // Un-deciding is only allowed for rejected operations; an approved
+          // operation already had its stock effect applied and must stay decided.
+          const operation = await db.getOperationById(input.id);
+          if (!operation) {
+            throw new TRPCError({
+              code: "NOT_FOUND",
+              message: "العملية غير موجودة",
+            });
+          }
+          if (operation.status === "approved") {
+            throw forbidden(
+              "لا يمكن إرجاع عملية معتمدة إلى قيد الانتظار — تم تطبيق أثرها على المخزون",
+            );
+          }
+          await db.updateOperationStatus(input.id, "pending");
+          return { changed: true };
+        }
+        const changed = await db.decideOperationStatus(
+          input.id,
+          input.status,
+          ctx.user.id,
+        );
+        return { changed };
       }),
   }),
 
@@ -241,7 +279,9 @@ export const appRouter = router({
 
   approvals: router({
     getPending: protectedProcedure.query(({ ctx }) =>
-      db.getPendingApprovalsForUser(ctx.user.id)
+      ctx.user.role === "admin"
+        ? db.getPendingApprovalsForAdmin()
+        : db.getPendingApprovalsForUser(ctx.user.id),
     ),
 
     getByOperation: protectedProcedure
@@ -250,42 +290,130 @@ export const appRouter = router({
 
     approveFirstLevel: protectedProcedure
       .input(z.object({ approvalId: z.number() }))
-      .mutation(({ input }) => {
-        return db.updateApprovalFirstLevel(input.approvalId, "approved", new Date());
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") {
+          throw forbidden("غير مصرح لك بالموافقة على المستوى الأول");
+        }
+        const approval = await db.getApprovalById(input.approvalId);
+        if (!approval) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "طلب الموافقة غير موجود",
+          });
+        }
+        // First-level approval alone never changes the operation status;
+        // it waits for the second level.
+        const changed = await db.updateApprovalFirstLevel(
+          input.approvalId,
+          "approved",
+          new Date(),
+          undefined,
+          ctx.user.id,
+        );
+        return { changed };
       }),
 
     rejectFirstLevel: protectedProcedure
       .input(z.object({ approvalId: z.number(), reason: z.string() }))
-      .mutation(({ input }) => {
-        return db.updateApprovalFirstLevel(
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") {
+          throw forbidden("غير مصرح لك برفض الموافقة على المستوى الأول");
+        }
+        const approval = await db.getApprovalById(input.approvalId);
+        if (!approval) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "طلب الموافقة غير موجود",
+          });
+        }
+        const changed = await db.updateApprovalFirstLevel(
           input.approvalId,
           "rejected",
           new Date(),
-          input.reason
+          input.reason,
+          ctx.user.id,
         );
+        if (changed) {
+          // Rejecting level one ends the flow: operation + level two follow.
+          await db.decideOperationStatus(
+            approval.operationId,
+            "rejected",
+            ctx.user.id,
+          );
+        }
+        return { changed };
       }),
 
     approveSecondLevel: protectedProcedure
       .input(z.object({ approvalId: z.number() }))
-      .mutation(({ input, ctx }) => {
+      .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== "admin") {
-          throw new Error("غير مصرح لك بالموافقة على المستوى الثاني");
+          throw forbidden("غير مصرح لك بالموافقة على المستوى الثاني");
         }
-        return db.updateApprovalSecondLevel(input.approvalId, "approved", new Date());
+        const approval = await db.getApprovalById(input.approvalId);
+        if (!approval) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "طلب الموافقة غير موجود",
+          });
+        }
+        if (approval.firstLevelStatus !== "approved") {
+          throw forbidden(
+            "لا يمكن اعتماد المستوى الثاني قبل اكتمال المستوى الأول",
+          );
+        }
+        const changed = await db.updateApprovalSecondLevel(
+          input.approvalId,
+          "approved",
+          new Date(),
+          undefined,
+          ctx.user.id,
+        );
+        if (changed) {
+          // Final approval: operation becomes approved and stock moves once
+          // (decideOperationStatus is idempotent under concurrency).
+          await db.decideOperationStatus(
+            approval.operationId,
+            "approved",
+            ctx.user.id,
+          );
+        }
+        return { changed };
       }),
 
     rejectSecondLevel: protectedProcedure
       .input(z.object({ approvalId: z.number(), reason: z.string() }))
-      .mutation(({ input, ctx }) => {
+      .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== "admin") {
-          throw new Error("غير مصرح لك برفض الموافقة على المستوى الثاني");
+          throw forbidden("غير مصرح لك برفض الموافقة على المستوى الثاني");
         }
-        return db.updateApprovalSecondLevel(
+        const approval = await db.getApprovalById(input.approvalId);
+        if (!approval) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "طلب الموافقة غير موجود",
+          });
+        }
+        if (approval.firstLevelStatus !== "approved") {
+          throw forbidden(
+            "لا يمكن رفض المستوى الثاني قبل اكتمال المستوى الأول",
+          );
+        }
+        const changed = await db.updateApprovalSecondLevel(
           input.approvalId,
           "rejected",
           new Date(),
-          input.reason
+          input.reason,
+          ctx.user.id,
         );
+        if (changed) {
+          await db.decideOperationStatus(
+            approval.operationId,
+            "rejected",
+            ctx.user.id,
+          );
+        }
+        return { changed };
       }),
   }),
 
@@ -334,7 +462,7 @@ export const appRouter = router({
   users: router({
     list: protectedProcedure.query(({ ctx }) => {
       if (ctx.user.role !== "admin") {
-        throw new Error("غير مصرح لك بعرض قائمة المستخدمين");
+        throw forbidden("غير مصرح لك بعرض قائمة المستخدمين");
       }
       return db.getAllUsers();
     }),
@@ -343,7 +471,7 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .query(({ input, ctx }) => {
         if (ctx.user.role !== "admin") {
-          throw new Error("غير مصرح لك بعرض بيانات المستخدم");
+          throw forbidden("غير مصرح لك بعرض بيانات المستخدم");
         }
         return db.getUserById(input.id);
       }),
@@ -352,7 +480,7 @@ export const appRouter = router({
       .input(z.object({ userId: z.number(), role: z.enum(["admin", "user"]) }))
       .mutation(({ input, ctx }) => {
         if (ctx.user.role !== "admin") {
-          throw new Error("غير مصرح لك بتغيير أدوار المستخدمين");
+          throw forbidden("غير مصرح لك بتغيير أدوار المستخدمين");
         }
         return db.updateUserRole(input.userId, input.role);
       }),
@@ -369,7 +497,8 @@ export const appRouter = router({
 
     getConversationMessages: protectedProcedure
       .input(z.object({ conversationId: z.number() }))
-      .query(({ input }) => {
+      .query(async ({ input, ctx }) => {
+        await assertConversationParticipant(input.conversationId, ctx.user.id);
         return db.getConversationMessages(input.conversationId);
       }),
 
@@ -378,7 +507,7 @@ export const appRouter = router({
         z.object({
           participantTwoId: z.number(),
           subject: z.string().optional(),
-        })
+        }),
       )
       .mutation(({ input, ctx }) => {
         return db.createConversation({
@@ -395,9 +524,10 @@ export const appRouter = router({
           content: z.string().min(1),
           attachmentUrl: z.string().optional(),
           attachmentType: z.string().optional(),
-        })
+        }),
       )
-      .mutation(({ input, ctx }) => {
+      .mutation(async ({ input, ctx }) => {
+        await assertConversationParticipant(input.conversationId, ctx.user.id);
         return db.createMessage({
           conversationId: input.conversationId,
           senderId: ctx.user.id,
@@ -409,7 +539,18 @@ export const appRouter = router({
 
     markAsRead: protectedProcedure
       .input(z.object({ messageId: z.number() }))
-      .mutation(({ input }) => {
+      .mutation(async ({ input, ctx }) => {
+        const message = await db.getMessageById(input.messageId);
+        if (!message) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "الرسالة غير موجودة",
+          });
+        }
+        await assertConversationParticipant(
+          message.conversationId,
+          ctx.user.id,
+        );
         return db.markMessageAsRead(input.messageId);
       }),
 
@@ -432,8 +573,18 @@ export const appRouter = router({
 
     getById: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .query(({ input }) => {
-        return db.getNoteById(input.id);
+      .query(async ({ input, ctx }) => {
+        const note = await db.getNoteById(input.id);
+        if (!note) return null;
+        // Admins and the note creator can always read it; assignees too.
+        if (ctx.user.role === "admin" || note.createdById === ctx.user.id) {
+          return note;
+        }
+        const assignees = await db.getNoteAssignees(input.id);
+        if (assignees.some((assignee) => assignee.userId === ctx.user.id)) {
+          return note;
+        }
+        throw forbidden("ليست لديك صلاحية لعرض هذه الملاحظة");
       }),
 
     create: protectedProcedure
@@ -441,16 +592,18 @@ export const appRouter = router({
         z.object({
           title: z.string().min(1),
           content: z.string().min(1),
-          category: z.enum(["general", "warning", "important", "todo"]).default("general"),
+          category: z
+            .enum(["general", "warning", "important", "todo"])
+            .default("general"),
           priority: z.enum(["low", "medium", "high"]).default("medium"),
           dueDate: z.date().optional(),
           relatedEntityType: z.string().optional(),
           relatedEntityId: z.number().optional(),
-        })
+        }),
       )
       .mutation(({ input, ctx }) => {
         if (ctx.user.role !== "admin") {
-          throw new Error("غير مصرح لك بإنشاء ملاحظات");
+          throw forbidden("غير مصرح لك بإنشاء ملاحظات");
         }
         return db.createNote({
           ...input,
@@ -465,17 +618,19 @@ export const appRouter = router({
           data: z.object({
             title: z.string().optional(),
             content: z.string().optional(),
-            category: z.enum(["general", "warning", "important", "todo"]).optional(),
+            category: z
+              .enum(["general", "warning", "important", "todo"])
+              .optional(),
             priority: z.enum(["low", "medium", "high"]).optional(),
             dueDate: z.date().optional().nullable(),
             isCompleted: z.boolean().optional(),
             completedAt: z.date().optional().nullable(),
           }),
-        })
+        }),
       )
       .mutation(({ input, ctx }) => {
         if (ctx.user.role !== "admin") {
-          throw new Error("غير مصرح لك بتحديث الملاحظات");
+          throw forbidden("غير مصرح لك بتحديث الملاحظات");
         }
         return db.updateNote(input.id, input.data);
       }),
@@ -484,7 +639,7 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(({ input, ctx }) => {
         if (ctx.user.role !== "admin") {
-          throw new Error("غير مصرح لك بحذف الملاحظات");
+          throw forbidden("غير مصرح لك بحذف الملاحظات");
         }
         return db.deleteNote(input.id);
       }),
@@ -493,7 +648,7 @@ export const appRouter = router({
       .input(z.object({ noteId: z.number(), userId: z.number() }))
       .mutation(({ input, ctx }) => {
         if (ctx.user.role !== "admin") {
-          throw new Error("غير مصرح لك بتعيين الملاحظات");
+          throw forbidden("غير مصرح لك بتعيين الملاحظات");
         }
         return db.assignNoteToUser(input.noteId, input.userId, ctx.user.id);
       }),

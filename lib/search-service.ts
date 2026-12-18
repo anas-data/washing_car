@@ -41,13 +41,16 @@ class SearchService {
       if (filters.type === "part" || filters.type === "all") {
         const parts = await (trpc.parts.list as any).query();
         const partResults = parts
-          .filter((p: any) =>
-            query === "" ||
-            p.code.toLowerCase().includes(query) ||
-            p.name.toLowerCase().includes(query) ||
-            p.description?.toLowerCase().includes(query)
+          .filter(
+            (p: any) =>
+              query === "" ||
+              p.code.toLowerCase().includes(query) ||
+              p.name.toLowerCase().includes(query) ||
+              p.description?.toLowerCase().includes(query),
           )
-          .filter((p: any) => !filters.category || p.category === filters.category)
+          .filter(
+            (p: any) => !filters.category || p.category === filters.category,
+          )
           .map((p: any) => ({
             type: "part" as const,
             id: p.id,
@@ -67,11 +70,12 @@ class SearchService {
       if (filters.type === "vehicle" || filters.type === "all") {
         const vehicles = await (trpc.vehicles.list as any).query();
         const vehicleResults = vehicles
-          .filter((v: any) =>
-            query === "" ||
-            v.plateNumber.toLowerCase().includes(query) ||
-            v.model.toLowerCase().includes(query) ||
-            v.brand.toLowerCase().includes(query)
+          .filter(
+            (v: any) =>
+              query === "" ||
+              v.plateNumber.toLowerCase().includes(query) ||
+              v.model.toLowerCase().includes(query) ||
+              v.brand.toLowerCase().includes(query),
           )
           .map((v: any) => ({
             type: "vehicle" as const,
@@ -98,7 +102,8 @@ class SearchService {
               o.notes?.toLowerCase().includes(query);
 
             const matchesDate =
-              (!filters.dateFrom || new Date(o.operationDate) >= filters.dateFrom) &&
+              (!filters.dateFrom ||
+                new Date(o.operationDate) >= filters.dateFrom) &&
               (!filters.dateTo || new Date(o.operationDate) <= filters.dateTo);
 
             return matchesQuery && matchesDate;
@@ -120,11 +125,13 @@ class SearchService {
 
       // Search messages
       if (filters.type === "message" || filters.type === "all") {
-        const conversations = await (trpc.messages.getConversations as any).query();
+        const conversations = await (
+          trpc.messages.getConversations as any
+        ).query();
         const messageResults = conversations
-          .filter((c: any) =>
-            query === "" ||
-            c.subject?.toLowerCase().includes(query)
+          .filter(
+            (c: any) =>
+              query === "" || c.subject?.toLowerCase().includes(query),
           )
           .map((c: any) => ({
             type: "message" as const,
@@ -143,13 +150,18 @@ class SearchService {
       if (filters.type === "note" || filters.type === "all") {
         const notes = await (trpc.notes.list as any).query();
         const noteResults = notes
-          .filter((n: any) =>
-            query === "" ||
-            n.title.toLowerCase().includes(query) ||
-            n.content.toLowerCase().includes(query)
+          .filter(
+            (n: any) =>
+              query === "" ||
+              n.title.toLowerCase().includes(query) ||
+              n.content.toLowerCase().includes(query),
           )
-          .filter((n: any) => !filters.category || n.category === filters.category)
-          .filter((n: any) => !filters.priority || n.priority === filters.priority)
+          .filter(
+            (n: any) => !filters.category || n.category === filters.category,
+          )
+          .filter(
+            (n: any) => !filters.priority || n.priority === filters.priority,
+          )
           .map((n: any) => ({
             type: "note" as const,
             id: n.id,
@@ -183,7 +195,9 @@ class SearchService {
       if (type === "part" || !type) {
         const parts = await (trpc.parts.list as any).query();
         parts
-          .filter((p: any) => p.name.toLowerCase().includes(query.toLowerCase()))
+          .filter((p: any) =>
+            p.name.toLowerCase().includes(query.toLowerCase()),
+          )
           .slice(0, 5)
           .forEach((p: any) => suggestions.add(p.name));
       }
@@ -191,9 +205,10 @@ class SearchService {
       if (type === "vehicle" || !type) {
         const vehicles = await (trpc.vehicles.list as any).query();
         vehicles
-          .filter((v: any) =>
-            v.plateNumber.toLowerCase().includes(query.toLowerCase()) ||
-            v.model.toLowerCase().includes(query.toLowerCase())
+          .filter(
+            (v: any) =>
+              v.plateNumber.toLowerCase().includes(query.toLowerCase()) ||
+              v.model.toLowerCase().includes(query.toLowerCase()),
           )
           .slice(0, 5)
           .forEach((v: any) => suggestions.add(v.plateNumber));
@@ -232,7 +247,10 @@ class SearchService {
       filtered.unshift(query);
 
       // Keep only last 20
-      await AsyncStorage.setItem("recent_searches", JSON.stringify(filtered.slice(0, 20)));
+      await AsyncStorage.setItem(
+        "recent_searches",
+        JSON.stringify(filtered.slice(0, 20)),
+      );
     } catch (error) {
       console.error("Failed to save search:", error);
     }
@@ -242,5 +260,3 @@ class SearchService {
 // Fix for module import
 const searchServiceInstance = new SearchService();
 export { searchServiceInstance as searchService };
-
-

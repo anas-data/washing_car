@@ -1,4 +1,11 @@
-import { ScrollView, Text, View, Pressable, I18nManager, RefreshControl } from "react-native";
+import {
+  ScrollView,
+  Text,
+  View,
+  Pressable,
+  I18nManager,
+  RefreshControl,
+} from "react-native";
 import { useEffect, useState } from "react";
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
@@ -13,7 +20,7 @@ import { RecentActivity } from "@/components/recent-activity";
 import { AlertBanner } from "@/components/alert-banner";
 
 // Force RTL layout for Arabic
-if (typeof I18nManager !== 'undefined' && I18nManager.forceRTL) {
+if (typeof I18nManager !== "undefined" && I18nManager.forceRTL) {
   I18nManager.forceRTL(true);
 }
 
@@ -32,7 +39,7 @@ export default function HomeScreen() {
   const { user } = useAuth();
   const router = useRouter();
   const [refreshing, setRefreshing] = useState(false);
-  
+
   // Initialize notification triggers
   useNotificationTriggers();
   const [stats, setStats] = useState<DashboardStats>({
@@ -46,11 +53,13 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(true);
 
   // Fetch dashboard data using public test endpoints
-  const vehiclesQuery = trpc.test.vehicles.useQuery();
-  const partsQuery = trpc.test.parts.useQuery();
-  const lowStockQuery = trpc.test.lowStockParts.useQuery();
-  const operationsQuery = trpc.test.pendingOperations.useQuery();
-  const approvalsQuery = trpc.approvals.getPending.useQuery(undefined, { enabled: !!user });
+  const vehiclesQuery = trpc.vehicles.list.useQuery();
+  const partsQuery = trpc.parts.list.useQuery();
+  const lowStockQuery = trpc.parts.getLowStock.useQuery();
+  const operationsQuery = trpc.operations.getPending.useQuery();
+  const approvalsQuery = trpc.approvals.getPending.useQuery(undefined, {
+    enabled: !!user,
+  });
   const [approvalsData, setApprovalsData] = useState<any[]>([]);
 
   useEffect(() => {
@@ -67,7 +76,7 @@ export default function HomeScreen() {
       operationsQuery.data
     ) {
       const activeVehicles = vehiclesQuery.data.filter(
-        (v: any) => v.status === "active"
+        (v: any) => v.status === "active",
       ).length;
 
       setStats({
@@ -80,7 +89,13 @@ export default function HomeScreen() {
       });
       setLoading(false);
     }
-  }, [vehiclesQuery.data, partsQuery.data, lowStockQuery.data, operationsQuery.data, approvalsData]);
+  }, [
+    vehiclesQuery.data,
+    partsQuery.data,
+    lowStockQuery.data,
+    operationsQuery.data,
+    approvalsData,
+  ]);
 
   const handleCardPress = async (route: string) => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -101,7 +116,10 @@ export default function HomeScreen() {
 
   // Prepare chart data
   const partsDistribution = [
-    { label: "متوفر", value: Math.max(0, stats.totalParts - stats.lowStockParts) },
+    {
+      label: "متوفر",
+      value: Math.max(0, stats.totalParts - stats.lowStockParts),
+    },
     { label: "حد تنبيه", value: stats.lowStockParts },
   ];
 
@@ -284,7 +302,9 @@ export default function HomeScreen() {
         </View>
 
         {/* Quick Actions */}
-        <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 32 }}>
+        <View
+          style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 32 }}
+        >
           <Text
             style={{
               fontSize: 16,

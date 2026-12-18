@@ -57,7 +57,8 @@ export function SyncStatusIndicator() {
 
       {!isSyncing && (
         <Text className="ml-auto text-xs text-muted">
-          آخر تحديث: {new Date(syncState.lastSyncTime).toLocaleTimeString("ar-SA")}
+          آخر تحديث:{" "}
+          {new Date(syncState.lastSyncTime).toLocaleTimeString("ar-SA")}
         </Text>
       )}
     </View>

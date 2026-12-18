@@ -1,5 +1,14 @@
-import { ScrollView, Text, View, Pressable, TextInput, FlatList, I18nManager } from "react-native";
+import {
+  ScrollView,
+  Text,
+  View,
+  Pressable,
+  TextInput,
+  FlatList,
+  I18nManager,
+} from "react-native";
 import { useEffect, useState } from "react";
+import { RouteGuard } from "@/components/route-guard";
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
 import { trpc } from "@/lib/trpc";
@@ -20,15 +29,15 @@ interface Part {
   cost: string;
 }
 
-export default function InventoryScreen() {
+function InventoryScreenInner() {
   const colors = useColors();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [filteredParts, setFilteredParts] = useState<Part[]>([]);
 
-  const partsQuery = trpc.test.parts.useQuery();
-  const lowStockQuery = trpc.test.lowStockParts.useQuery();
+  const partsQuery = trpc.parts.list.useQuery();
+  const lowStockQuery = trpc.parts.getLowStock.useQuery();
 
   useEffect(() => {
     if (!partsQuery.data) return;
@@ -41,20 +50,22 @@ export default function InventoryScreen() {
         (part: any) =>
           part.name.includes(searchQuery) ||
           part.code.includes(searchQuery) ||
-          part.description?.includes(searchQuery)
+          part.description?.includes(searchQuery),
       );
     }
 
     // Filter by category
     if (selectedCategory) {
-      filtered = filtered.filter((part: any) => part.category === selectedCategory);
+      filtered = filtered.filter(
+        (part: any) => part.category === selectedCategory,
+      );
     }
 
     setFilteredParts(filtered);
   }, [partsQuery.data, searchQuery, selectedCategory]);
 
   const categories = Array.from(
-    new Set((partsQuery.data || []).map((p: any) => p.category))
+    new Set((partsQuery.data || []).map((p: any) => p.category)),
   ) as string[];
 
   const getStockStatus = (part: Part) => {
@@ -238,7 +249,9 @@ export default function InventoryScreen() {
     <ScreenContainer className="bg-background">
       <View style={{ flex: 1 }}>
         {/* Header */}
-        <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12 }}>
+        <View
+          style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12 }}
+        >
           <Text
             style={{
               fontSize: 24,
@@ -294,14 +307,17 @@ export default function InventoryScreen() {
                     borderRadius: 20,
                     marginRight: 8,
                     backgroundColor:
-                      selectedCategory === null ? colors.primary : colors.surface,
+                      selectedCategory === null
+                        ? colors.primary
+                        : colors.surface,
                     opacity: pressed ? 0.7 : 1,
                   },
                 ]}
               >
                 <Text
                   style={{
-                    color: selectedCategory === null ? "#ffffff" : colors.foreground,
+                    color:
+                      selectedCategory === null ? "#ffffff" : colors.foreground,
                     fontSize: 12,
                     fontWeight: "600",
                   }}
@@ -321,7 +337,9 @@ export default function InventoryScreen() {
                       borderRadius: 20,
                       marginRight: 8,
                       backgroundColor:
-                        selectedCategory === category ? colors.primary : colors.surface,
+                        selectedCategory === category
+                          ? colors.primary
+                          : colors.surface,
                       opacity: pressed ? 0.7 : 1,
                     },
                   ]}
@@ -329,7 +347,9 @@ export default function InventoryScreen() {
                   <Text
                     style={{
                       color:
-                        selectedCategory === category ? "#ffffff" : colors.foreground,
+                        selectedCategory === category
+                          ? "#ffffff"
+                          : colors.foreground,
                       fontSize: 12,
                       fontWeight: "600",
                     }}
@@ -465,5 +485,13 @@ export default function InventoryScreen() {
         )}
       </View>
     </ScreenContainer>
+  );
+}
+
+export default function InventoryScreen() {
+  return (
+    <RouteGuard>
+      <InventoryScreenInner />
+    </RouteGuard>
   );
 }

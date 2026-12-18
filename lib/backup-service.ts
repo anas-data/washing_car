@@ -31,7 +31,9 @@ class BackupService {
     try {
       const dirInfo = await FileSystem.getInfoAsync(this.backupDir);
       if (!dirInfo.exists) {
-        await FileSystem.makeDirectoryAsync(this.backupDir, { intermediates: true });
+        await FileSystem.makeDirectoryAsync(this.backupDir, {
+          intermediates: true,
+        });
       }
     } catch (error) {
       console.error("Failed to initialize backup directory:", error);
@@ -60,7 +62,10 @@ class BackupService {
       const filename = `backup_${Date.now()}.json`;
       const filepath = this.backupDir + filename;
 
-      await FileSystem.writeAsStringAsync(filepath, JSON.stringify(backupData, null, 2));
+      await FileSystem.writeAsStringAsync(
+        filepath,
+        JSON.stringify(backupData, null, 2),
+      );
 
       // Save backup metadata
       await this.saveBackupMetadata(filename);
@@ -100,7 +105,8 @@ class BackupService {
       const operations = await (trpc.operations.list as any).query();
 
       // Create CSV for parts
-      let csv = "الكود,الاسم,الفئة,الوحدة,الكمية المتاحة,الكمية المطلوبة,التكلفة\n";
+      let csv =
+        "الكود,الاسم,الفئة,الوحدة,الكمية المتاحة,الكمية المطلوبة,التكلفة\n";
       for (const part of parts) {
         csv += `${part.code},"${part.name}","${part.category}","${part.unit}",${part.quantityAvailable},${part.quantityRequired},"${part.cost}"\n`;
       }
@@ -108,7 +114,8 @@ class BackupService {
       // Create CSV for operations
       csv += "\n\nنوع العملية,المركبة,القطعة,الكمية,اسم السائق,التاريخ\n";
       for (const op of operations) {
-        const operationType = op.operationType === "addition" ? "إضافة" : "استهلاك";
+        const operationType =
+          op.operationType === "addition" ? "إضافة" : "استهلاك";
         csv += `${operationType},"${op.vehicleId}","${op.partId}",${op.quantity},"${op.driverName}","${new Date(op.operationDate).toLocaleDateString("ar-SA")}"\n`;
       }
 
@@ -181,7 +188,10 @@ class BackupService {
   async listBackups(): Promise<string[]> {
     try {
       const files = await FileSystem.readDirectoryAsync(this.backupDir);
-      return files.filter((f) => f.endsWith(".json")).sort().reverse();
+      return files
+        .filter((f) => f.endsWith(".json"))
+        .sort()
+        .reverse();
     } catch (error) {
       console.error("Failed to list backups:", error);
       return [];

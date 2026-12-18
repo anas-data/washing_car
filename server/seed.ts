@@ -30,7 +30,7 @@ export async function seedDatabase() {
         name: "مدير النظام",
         loginMethod: "password",
       })
-      .$returningId();
+      .returning({ id: users.id });
 
     const managerUser = await db
       .insert(users)
@@ -40,7 +40,7 @@ export async function seedDatabase() {
         name: "مدير المخزون",
         loginMethod: "password",
       })
-      .$returningId();
+      .returning({ id: users.id });
 
     const operatorUser = await db
       .insert(users)
@@ -50,7 +50,7 @@ export async function seedDatabase() {
         name: "موظف العمليات",
         loginMethod: "password",
       })
-      .$returningId();
+      .returning({ id: users.id });
 
     console.log(`✅ Created 3 users`);
 
@@ -94,7 +94,7 @@ export async function seedDatabase() {
     const createdVehicles = await db
       .insert(vehicles)
       .values(vehicleData)
-      .$returningId();
+      .returning({ id: vehicles.id });
 
     console.log(`✅ Created ${createdVehicles.length} vehicles`);
 
@@ -194,7 +194,7 @@ export async function seedDatabase() {
     const createdParts = await db
       .insert(parts)
       .values(partsData)
-      .$returningId();
+      .returning({ id: parts.id });
 
     console.log(`✅ Created ${createdParts.length} parts`);
 
@@ -276,7 +276,7 @@ export async function seedDatabase() {
     const createdOperations = await db
       .insert(operations)
       .values(operationsData)
-      .$returningId();
+      .returning({ id: operations.id });
 
     console.log(`✅ Created ${createdOperations.length} operations`);
 
@@ -336,7 +336,7 @@ export async function seedDatabase() {
     const createdApprovals = await db
       .insert(approvals)
       .values(approvalsData)
-      .$returningId();
+      .returning({ id: approvals.id });
 
     console.log(`✅ Created ${createdApprovals.length} approvals`);
 

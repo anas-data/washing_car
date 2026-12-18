@@ -1,5 +1,14 @@
-import { ScrollView, Text, View, Pressable, TextInput, FlatList, I18nManager } from "react-native";
+import {
+  ScrollView,
+  Text,
+  View,
+  Pressable,
+  TextInput,
+  FlatList,
+  I18nManager,
+} from "react-native";
 import { useEffect, useState } from "react";
+import { RouteGuard } from "@/components/route-guard";
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
 import { trpc } from "@/lib/trpc";
@@ -18,14 +27,14 @@ interface Vehicle {
   lastMaintenanceDate?: Date | null;
 }
 
-export default function VehiclesScreen() {
+function VehiclesScreenInner() {
   const colors = useColors();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
   const [filteredVehicles, setFilteredVehicles] = useState<Vehicle[]>([]);
 
-  const vehiclesQuery = trpc.test.vehicles.useQuery();
+  const vehiclesQuery = trpc.vehicles.list.useQuery();
 
   useEffect(() => {
     if (!vehiclesQuery.data) return;
@@ -39,13 +48,15 @@ export default function VehiclesScreen() {
           vehicle.name.includes(searchQuery) ||
           vehicle.code.includes(searchQuery) ||
           vehicle.plateNumber.includes(searchQuery) ||
-          vehicle.driverName.includes(searchQuery)
+          vehicle.driverName.includes(searchQuery),
       );
     }
 
     // Filter by status
     if (selectedStatus) {
-      filtered = filtered.filter((vehicle: any) => vehicle.status === selectedStatus);
+      filtered = filtered.filter(
+        (vehicle: any) => vehicle.status === selectedStatus,
+      );
     }
 
     setFilteredVehicles(filtered);
@@ -191,16 +202,19 @@ export default function VehiclesScreen() {
               color: colors.muted,
             }}
           >
-            آخر صيانة: {new Date(item.lastMaintenanceDate).toLocaleDateString("ar-SA")}
+            آخر صيانة:{" "}
+            {new Date(item.lastMaintenanceDate).toLocaleDateString("ar-SA")}
           </Text>
         )}
       </Pressable>
     );
   };
 
-  const activeCount = vehiclesQuery.data?.filter((v: any) => v.status === "active").length || 0;
+  const activeCount =
+    vehiclesQuery.data?.filter((v: any) => v.status === "active").length || 0;
   const maintenanceCount =
-    vehiclesQuery.data?.filter((v: any) => v.status === "maintenance").length || 0;
+    vehiclesQuery.data?.filter((v: any) => v.status === "maintenance").length ||
+    0;
   const inactiveCount =
     vehiclesQuery.data?.filter((v: any) => v.status === "inactive").length || 0;
 
@@ -208,7 +222,9 @@ export default function VehiclesScreen() {
     <ScreenContainer className="bg-background">
       <View style={{ flex: 1 }}>
         {/* Header */}
-        <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12 }}>
+        <View
+          style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12 }}
+        >
           <Text
             style={{
               fontSize: 24,
@@ -270,7 +286,8 @@ export default function VehiclesScreen() {
             >
               <Text
                 style={{
-                  color: selectedStatus === null ? "#ffffff" : colors.foreground,
+                  color:
+                    selectedStatus === null ? "#ffffff" : colors.foreground,
                   fontSize: 12,
                   fontWeight: "600",
                 }}
@@ -288,14 +305,17 @@ export default function VehiclesScreen() {
                   borderRadius: 20,
                   marginRight: 8,
                   backgroundColor:
-                    selectedStatus === "active" ? colors.success : colors.surface,
+                    selectedStatus === "active"
+                      ? colors.success
+                      : colors.surface,
                   opacity: pressed ? 0.7 : 1,
                 },
               ]}
             >
               <Text
                 style={{
-                  color: selectedStatus === "active" ? "#ffffff" : colors.foreground,
+                  color:
+                    selectedStatus === "active" ? "#ffffff" : colors.foreground,
                   fontSize: 12,
                   fontWeight: "600",
                 }}
@@ -313,7 +333,9 @@ export default function VehiclesScreen() {
                   borderRadius: 20,
                   marginRight: 8,
                   backgroundColor:
-                    selectedStatus === "maintenance" ? colors.warning : colors.surface,
+                    selectedStatus === "maintenance"
+                      ? colors.warning
+                      : colors.surface,
                   opacity: pressed ? 0.7 : 1,
                 },
               ]}
@@ -321,7 +343,9 @@ export default function VehiclesScreen() {
               <Text
                 style={{
                   color:
-                    selectedStatus === "maintenance" ? "#ffffff" : colors.foreground,
+                    selectedStatus === "maintenance"
+                      ? "#ffffff"
+                      : colors.foreground,
                   fontSize: 12,
                   fontWeight: "600",
                 }}
@@ -339,14 +363,19 @@ export default function VehiclesScreen() {
                   borderRadius: 20,
                   marginRight: 8,
                   backgroundColor:
-                    selectedStatus === "inactive" ? colors.error : colors.surface,
+                    selectedStatus === "inactive"
+                      ? colors.error
+                      : colors.surface,
                   opacity: pressed ? 0.7 : 1,
                 },
               ]}
             >
               <Text
                 style={{
-                  color: selectedStatus === "inactive" ? "#ffffff" : colors.foreground,
+                  color:
+                    selectedStatus === "inactive"
+                      ? "#ffffff"
+                      : colors.foreground,
                   fontSize: 12,
                   fontWeight: "600",
                 }}
@@ -499,5 +528,13 @@ export default function VehiclesScreen() {
         )}
       </View>
     </ScreenContainer>
+  );
+}
+
+export default function VehiclesScreen() {
+  return (
+    <RouteGuard>
+      <VehiclesScreenInner />
+    </RouteGuard>
   );
 }

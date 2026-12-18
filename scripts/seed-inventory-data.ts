@@ -318,7 +318,9 @@ export function generateInventoryData() {
         };
 
         records.push(record);
-        console.log(`✅ Prepared: ${item.nameAr} (${item.quantity} ${item.unitAr})`);
+        console.log(
+          `✅ Prepared: ${item.nameAr} (${item.quantity} ${item.unitAr})`,
+        );
         successCount++;
       } catch (error) {
         console.error(`❌ Error preparing ${item.nameAr}:`, error);
@@ -330,9 +332,16 @@ export function generateInventoryData() {
     console.log(`✅ Successfully prepared: ${successCount} items`);
     console.log(`❌ Failed: ${errorCount} items`);
     console.log(`📦 Total items: ${successCount + errorCount}`);
-    console.log("\n💡 Use the API endpoints to insert these items into the database.");
+    console.log(
+      "\n💡 Use the API endpoints to insert these items into the database.",
+    );
 
-    return { success: true, added: successCount, failed: errorCount, items: records };
+    return {
+      success: true,
+      added: successCount,
+      failed: errorCount,
+      items: records,
+    };
   } catch (error) {
     console.error("❌ Error during data generation:", error);
     return { success: false, error };
@@ -340,4 +349,6 @@ export function generateInventoryData() {
 }
 
 // Export inventory items for use in other modules
-console.log(`📦 Loaded ${inventoryItems.length} inventory items for car wash business`);
+console.log(
+  `📦 Loaded ${inventoryItems.length} inventory items for car wash business`,
+);

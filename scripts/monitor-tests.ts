@@ -90,7 +90,9 @@ function parseTestOutput(output: string): TestResult {
     }
 
     // Parse skipped tests
-    const skipMatch = line.match(/↓\s+(.+?)\s+\((\d+)\s+test\s+\|\s+(\d+)\s+skipped\)/);
+    const skipMatch = line.match(
+      /↓\s+(.+?)\s+\((\d+)\s+test\s+\|\s+(\d+)\s+skipped\)/,
+    );
     if (skipMatch) {
       result.testFiles.push({
         name: skipMatch[1],
@@ -109,7 +111,9 @@ function parseTestOutput(output: string): TestResult {
     }
 
     // Parse test summary
-    testSummaryMatch = line.match(/Tests\s+(\d+)\s+passed\s+\|\s+(\d+)\s+skipped/);
+    testSummaryMatch = line.match(
+      /Tests\s+(\d+)\s+passed\s+\|\s+(\d+)\s+skipped/,
+    );
     if (testSummaryMatch) {
       result.passedTests = parseInt(testSummaryMatch[1]);
       result.skippedTests = parseInt(testSummaryMatch[2]);
@@ -150,7 +154,9 @@ function runTests(): TestResult {
       result.errors.push(`${result.failedTests} tests failed`);
     }
 
-    console.log(`✅ Tests completed: ${result.passedTests}/${result.totalTests} passed`);
+    console.log(
+      `✅ Tests completed: ${result.passedTests}/${result.totalTests} passed`,
+    );
     return result;
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
@@ -184,10 +190,12 @@ function calculateMetrics(results: TestResult[]): PerformanceMetrics {
   const durations = results.map((r) => r.duration);
   const successRates = results.map((r) => r.successRate);
 
-  const averageDuration = durations.reduce((a, b) => a + b, 0) / durations.length;
+  const averageDuration =
+    durations.reduce((a, b) => a + b, 0) / durations.length;
   const maxDuration = Math.max(...durations);
   const minDuration = Math.min(...durations);
-  const successRateAverage = successRates.reduce((a, b) => a + b, 0) / successRates.length;
+  const successRateAverage =
+    successRates.reduce((a, b) => a + b, 0) / successRates.length;
 
   // Determine trend
   let trend: "improving" | "stable" | "declining" = "stable";

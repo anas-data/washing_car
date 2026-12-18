@@ -141,7 +141,12 @@ class SyncService {
 
         // Remove from pending changes
         this.syncState.pendingChanges = this.syncState.pendingChanges.filter(
-          (c) => !(c.type === change.type && c.id === change.id && c.timestamp === change.timestamp)
+          (c) =>
+            !(
+              c.type === change.type &&
+              c.id === change.id &&
+              c.timestamp === change.timestamp
+            ),
         );
       } catch (error) {
         console.error(`Failed to sync ${change.type} change:`, error);
@@ -160,11 +165,19 @@ class SyncService {
 
       // Fetch operation updates
       const operations = await (trpc.operations.list as any).query();
-      await AsyncStorage.setItem("operations_cache", JSON.stringify(operations));
+      await AsyncStorage.setItem(
+        "operations_cache",
+        JSON.stringify(operations),
+      );
 
       // Fetch message updates
-      const conversations = await (trpc.messages.getConversations as any).query();
-      await AsyncStorage.setItem("conversations_cache", JSON.stringify(conversations));
+      const conversations = await (
+        trpc.messages.getConversations as any
+      ).query();
+      await AsyncStorage.setItem(
+        "conversations_cache",
+        JSON.stringify(conversations),
+      );
 
       // Fetch note updates
       const notes = await (trpc.notes.list as any).query();
@@ -182,7 +195,7 @@ class SyncService {
     type: "inventory" | "operation" | "message" | "note",
     action: "create" | "update" | "delete",
     id: number,
-    data?: any
+    data?: any,
   ) {
     this.syncState.pendingChanges.push({
       type,
@@ -208,7 +221,10 @@ class SyncService {
    */
   private async saveSyncState() {
     try {
-      await AsyncStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify(this.syncState));
+      await AsyncStorage.setItem(
+        SYNC_STORAGE_KEY,
+        JSON.stringify(this.syncState),
+      );
     } catch (error) {
       console.error("Failed to save sync state:", error);
     }
@@ -227,7 +243,6 @@ class SyncService {
 
 export const syncService = new SyncService();
 
-
 /**
  * Enhanced error handling for sync failures
  */
@@ -235,7 +250,7 @@ export class SyncError extends Error {
   constructor(
     public code: string,
     public retryable: boolean,
-    message: string
+    message: string,
   ) {
     super(message);
     this.name = "SyncError";
@@ -264,7 +279,7 @@ const DEFAULT_RETRY_POLICY: RetryPolicy = {
  */
 export async function executeWithRetry<T>(
   operation: () => Promise<T>,
-  policy: RetryPolicy = DEFAULT_RETRY_POLICY
+  policy: RetryPolicy = DEFAULT_RETRY_POLICY,
 ): Promise<T> {
   let lastError: Error | null = null;
   let delay = policy.initialDelayMs;
@@ -274,9 +289,11 @@ export async function executeWithRetry<T>(
       return await operation();
     } catch (error) {
       lastError = error as Error;
-      
+
       if (attempt < policy.maxAttempts - 1) {
-        console.log(`Retry attempt ${attempt + 1}/${policy.maxAttempts} after ${delay}ms`);
+        console.log(
+          `Retry attempt ${attempt + 1}/${policy.maxAttempts} after ${delay}ms`,
+        );
         await new Promise((resolve) => setTimeout(resolve, delay));
         delay = Math.min(delay * policy.backoffMultiplier, policy.maxDelayMs);
       }

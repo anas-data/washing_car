@@ -41,7 +41,7 @@ const arabicMonths = [
  */
 export function generateMonthlyInventoryReport(
   items: InventoryItem[],
-  date: Date = new Date()
+  date: Date = new Date(),
 ): MonthlyInventoryReport {
   const monthStart = new Date(date.getFullYear(), date.getMonth(), 1);
   const monthEnd = new Date(date.getFullYear(), date.getMonth() + 1, 0);
@@ -49,18 +49,18 @@ export function generateMonthlyInventoryReport(
   const filteredItems = items.filter(
     (item) =>
       new Date(item.lastUpdated) >= monthStart &&
-      new Date(item.lastUpdated) <= monthEnd
+      new Date(item.lastUpdated) <= monthEnd,
   );
 
   const totalValue = filteredItems.reduce(
     (sum, item) => sum + item.totalValue,
-    0
+    0,
   );
   const lowStockItems = filteredItems.filter(
-    (item) => item.status === "low_stock"
+    (item) => item.status === "low_stock",
   ).length;
   const outOfStockItems = filteredItems.filter(
-    (item) => item.status === "out_of_stock"
+    (item) => item.status === "out_of_stock",
   ).length;
 
   return {
@@ -99,7 +99,7 @@ export function formatDateArabic(date: Date): string {
  * Generate PDF content as HTML
  */
 export function generateInventoryReportHTML(
-  report: MonthlyInventoryReport
+  report: MonthlyInventoryReport,
 ): string {
   const itemsHTML = report.items
     .map(
@@ -129,7 +129,7 @@ export function generateInventoryReportHTML(
         </span>
       </td>
     </tr>
-  `
+  `,
     )
     .join("");
 

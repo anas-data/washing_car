@@ -19,7 +19,7 @@ export interface AlertBannerProps {
 
 /**
  * Alert Banner Component
- * 
+ *
  * Displays important alerts with different severity levels:
  * - info: Blue informational messages
  * - warning: Yellow warning messages
@@ -164,7 +164,7 @@ export function AlertBanner({
 
 /**
  * Alert Stack Component
- * 
+ *
  * Displays multiple alerts stacked vertically
  */
 export function AlertStack({ alerts }: { alerts: AlertBannerProps[] }) {
@@ -179,7 +179,7 @@ export function AlertStack({ alerts }: { alerts: AlertBannerProps[] }) {
 
 /**
  * Inline Alert Component
- * 
+ *
  * Smaller alert for inline use within cards
  */
 export function InlineAlert({

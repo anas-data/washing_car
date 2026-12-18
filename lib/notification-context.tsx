@@ -1,4 +1,10 @@
-import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useEffect,
+} from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 
@@ -20,7 +26,9 @@ export interface AppNotification {
 interface NotificationContextType {
   notifications: AppNotification[];
   unreadCount: number;
-  addNotification: (notification: Omit<AppNotification, "id" | "timestamp" | "read">) => void;
+  addNotification: (
+    notification: Omit<AppNotification, "id" | "timestamp" | "read">,
+  ) => void;
   markAsRead: (id: string) => void;
   markAllAsRead: () => void;
   deleteNotification: (id: string) => void;
@@ -33,9 +41,15 @@ interface NotificationContextType {
   setEnableVibration: (enabled: boolean) => void;
 }
 
-const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
+const NotificationContext = createContext<NotificationContextType | undefined>(
+  undefined,
+);
 
-export function NotificationProvider({ children }: { children: React.ReactNode }) {
+export function NotificationProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [enableNotifications, setEnableNotifications] = useState(true);
   const [enableSound, setEnableSound] = useState(true);
@@ -83,7 +97,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
             enableNotifications,
             enableSound,
             enableVibration,
-          })
+          }),
         ),
       ]);
     } catch (error) {
@@ -109,7 +123,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         triggerNativeNotification(newNotification);
       }
     },
-    [enableNotifications, enableSound, enableVibration]
+    [enableNotifications, enableSound, enableVibration],
   );
 
   const triggerNativeNotification = async (notification: AppNotification) => {
@@ -143,7 +157,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
 
   const markAsRead = useCallback((id: string) => {
     setNotifications((prev) =>
-      prev.map((notif) => (notif.id === id ? { ...notif, read: true } : notif))
+      prev.map((notif) => (notif.id === id ? { ...notif, read: true } : notif)),
     );
   }, []);
 
@@ -178,14 +192,18 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   };
 
   return (
-    <NotificationContext.Provider value={value}>{children}</NotificationContext.Provider>
+    <NotificationContext.Provider value={value}>
+      {children}
+    </NotificationContext.Provider>
   );
 }
 
 export function useNotifications() {
   const context = useContext(NotificationContext);
   if (!context) {
-    throw new Error("useNotifications must be used within NotificationProvider");
+    throw new Error(
+      "useNotifications must be used within NotificationProvider",
+    );
   }
   return context;
 }

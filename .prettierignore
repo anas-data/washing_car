@@ -1,0 +1,30 @@
+# Dependencies & build output
+node_modules
+dist
+.expo
+web-build
+coverage
+
+# Lockfiles (never reformat)
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+
+# Generated Drizzle snapshots
+drizzle/meta
+
+# Test artifacts (generated reports)
+test-reports
+
+# Binary / asset files
+assets
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.ico
+*.ttf
+*.otf
+*.woff
+*.woff2

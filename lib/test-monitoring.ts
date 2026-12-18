@@ -37,7 +37,7 @@ export interface PerformanceAnalysis {
  */
 export function analyzePerformance(
   current: TestMetrics,
-  previous?: TestMetrics
+  previous?: TestMetrics,
 ): PerformanceAnalysis {
   const regressions: string[] = [];
   const improvements: string[] = [];
@@ -53,16 +53,22 @@ export function analyzePerformance(
       improvements.push(`Success rate improved by ${successDiff.toFixed(2)}%`);
     } else if (successDiff < -1) {
       trend = "declining";
-      regressions.push(`Success rate declined by ${Math.abs(successDiff).toFixed(2)}%`);
+      regressions.push(
+        `Success rate declined by ${Math.abs(successDiff).toFixed(2)}%`,
+      );
     }
 
     // Check duration trend
     const durationDiff = current.duration - previous.duration;
     if (durationDiff > 0.5) {
-      regressions.push(`Test duration increased by ${durationDiff.toFixed(2)}s`);
+      regressions.push(
+        `Test duration increased by ${durationDiff.toFixed(2)}s`,
+      );
       recommendations.push("Consider optimizing slow tests");
     } else if (durationDiff < -0.5) {
-      improvements.push(`Test duration improved by ${Math.abs(durationDiff).toFixed(2)}s`);
+      improvements.push(
+        `Test duration improved by ${Math.abs(durationDiff).toFixed(2)}s`,
+      );
     }
 
     // Check for new failures
@@ -81,13 +87,19 @@ export function analyzePerformance(
 
   // Generate recommendations based on current state
   if (current.successRate < 80) {
-    recommendations.push("Critical: Success rate below 80%, immediate action required");
+    recommendations.push(
+      "Critical: Success rate below 80%, immediate action required",
+    );
   } else if (current.successRate < 95) {
-    recommendations.push("Warning: Success rate below 95%, investigate failures");
+    recommendations.push(
+      "Warning: Success rate below 95%, investigate failures",
+    );
   }
 
   if (current.duration > 5) {
-    recommendations.push("Test suite is taking longer than 5 seconds, consider optimization");
+    recommendations.push(
+      "Test suite is taking longer than 5 seconds, consider optimization",
+    );
   }
 
   if (current.failedTests > 0) {
@@ -95,7 +107,9 @@ export function analyzePerformance(
   }
 
   if (current.skippedTests > 0) {
-    recommendations.push(`Review and enable ${current.skippedTests} skipped test(s)`);
+    recommendations.push(
+      `Review and enable ${current.skippedTests} skipped test(s)`,
+    );
   }
 
   return {
@@ -164,10 +178,12 @@ export function shouldAlert(analysis: PerformanceAnalysis): boolean {
   if (analysis.current.successRate < 80) return true;
 
   // Alert if new failures detected
-  if (analysis.regressions.some((r) => r.includes("new test failure"))) return true;
+  if (analysis.regressions.some((r) => r.includes("new test failure")))
+    return true;
 
   // Alert if success rate declined significantly
-  if (analysis.regressions.some((r) => r.includes("Success rate declined"))) return true;
+  if (analysis.regressions.some((r) => r.includes("Success rate declined")))
+    return true;
 
   return false;
 }
@@ -219,7 +235,8 @@ export function calculateStatistics(metrics: TestMetrics[]) {
   const failureRates = metrics.map((m) => (m.failedTests / m.totalTests) * 100);
 
   return {
-    averageSuccessRate: successRates.reduce((a, b) => a + b, 0) / successRates.length,
+    averageSuccessRate:
+      successRates.reduce((a, b) => a + b, 0) / successRates.length,
     averageDuration: durations.reduce((a, b) => a + b, 0) / durations.length,
     maxDuration: Math.max(...durations),
     minDuration: Math.min(...durations),

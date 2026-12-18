@@ -165,7 +165,7 @@ export default function InvoicesScreen() {
   const filteredInvoices = invoices.filter(
     (inv) =>
       inv.customerName.includes(searchText) ||
-      inv.invoiceNumber.includes(searchText)
+      inv.invoiceNumber.includes(searchText),
   );
 
   const renderInvoiceItem = ({ item }: { item: Invoice }) => (
@@ -520,7 +520,7 @@ export default function InvoicesScreen() {
                         handleUpdateItem(
                           index,
                           "quantity",
-                          parseFloat(text) || 0
+                          parseFloat(text) || 0,
                         )
                       }
                       keyboardType="decimal-pad"
@@ -544,7 +544,7 @@ export default function InvoicesScreen() {
                         handleUpdateItem(
                           index,
                           "unitPrice",
-                          parseFloat(text) || 0
+                          parseFloat(text) || 0,
                         )
                       }
                       keyboardType="decimal-pad"
@@ -843,7 +843,7 @@ export default function InvoicesScreen() {
                       }}
                     >
                       {InvoiceService.formatCurrency(
-                        selectedInvoice.totalAmount
+                        selectedInvoice.totalAmount,
                       )}
                     </Text>
                   </View>
@@ -895,9 +895,8 @@ export default function InvoicesScreen() {
                             fontSize: 12,
                           }}
                         >
-                          {item.quantity} × {InvoiceService.formatCurrency(
-                            item.unitPrice
-                          )}
+                          {item.quantity} ×{" "}
+                          {InvoiceService.formatCurrency(item.unitPrice)}
                         </Text>
                         <Text
                           style={{

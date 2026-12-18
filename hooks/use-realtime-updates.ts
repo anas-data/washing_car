@@ -21,7 +21,9 @@ export function useRealtimeUpdates() {
       // Check for inventory updates
       const partsCache = await AsyncStorage.getItem("parts_cache");
       const operationsCache = await AsyncStorage.getItem("operations_cache");
-      const conversationsCache = await AsyncStorage.getItem("conversations_cache");
+      const conversationsCache = await AsyncStorage.getItem(
+        "conversations_cache",
+      );
       const notesCache = await AsyncStorage.getItem("notes_cache");
 
       // Invalidate queries to trigger refetch
@@ -36,10 +38,7 @@ export function useRealtimeUpdates() {
       // Send notification if there are updates
       if (lastSync > 0) {
         const hasUpdates =
-          partsCache ||
-          operationsCache ||
-          conversationsCache ||
-          notesCache;
+          partsCache || operationsCache || conversationsCache || notesCache;
 
         if (hasUpdates) {
           await Notifications.scheduleNotificationAsync({

@@ -1,5 +1,6 @@
 import { eq, and, like, desc, asc, gte, lte, or, ne, count } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/mysql2";
+import { drizzle } from "drizzle-orm/libsql";
+import { createClient } from "@libsql/client";
 import {
   InsertUser,
   users,
@@ -32,7 +33,8 @@ let _db: ReturnType<typeof drizzle> | null = null;
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
-      _db = drizzle(process.env.DATABASE_URL);
+      const client = createClient({ url: process.env.DATABASE_URL });
+      _db = drizzle(client);
     } catch (error) {
       console.warn("[Database] Failed to connect:", error);
       _db = null;
@@ -91,7 +93,8 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       updateSet.lastSignedIn = new Date();
     }
 
-    await db.insert(users).values(values).onDuplicateKeyUpdate({
+    await db.insert(users).values(values).onConflictDoUpdate({
+      target: users.openId,
       set: updateSet,
     });
   } catch (error) {
@@ -107,7 +110,11 @@ export async function getUserByOpenId(openId: string) {
     return undefined;
   }
 
-  const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+  const result = await db
+    .select()
+    .from(users)
+    .where(eq(users.openId, openId))
+    .limit(1);
 
   return result.length > 0 ? result[0] : undefined;
 }
@@ -123,7 +130,7 @@ export async function createConversation(data: {
 }) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   // Check if conversation already exists
   const existing = await db
     .select()
@@ -131,24 +138,27 @@ export async function createConversation(data: {
     .where(
       and(
         eq(conversations.participantOneId, data.participantOneId),
-        eq(conversations.participantTwoId, data.participantTwoId)
-      )
+        eq(conversations.participantTwoId, data.participantTwoId),
+      ),
     )
     .limit(1);
-  
+
   if (existing.length > 0) {
     return existing[0].id;
   }
-  
-  await db.insert(conversations).values(data);
-  const created = await db.select().from(conversations).orderBy(desc(conversations.id)).limit(1);
-  return created[0]?.id || 0;
+
+  const [result] = await db.insert(conversations).values(data).returning();
+  return result.id;
 }
 
 export async function getConversationById(conversationId: number) {
   const db = await getDb();
   if (!db) return null;
-  return db.select().from(conversations).where(eq(conversations.id, conversationId)).then((r) => r[0]);
+  return db
+    .select()
+    .from(conversations)
+    .where(eq(conversations.id, conversationId))
+    .then((r) => r[0]);
 }
 
 export async function getUserConversations(userId: number) {
@@ -160,8 +170,8 @@ export async function getUserConversations(userId: number) {
     .where(
       or(
         eq(conversations.participantOneId, userId),
-        eq(conversations.participantTwoId, userId)
-      )
+        eq(conversations.participantTwoId, userId),
+      ),
     )
     .orderBy(desc(conversations.lastMessageDate));
 }
@@ -175,18 +185,18 @@ export async function createMessage(data: {
 }) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
-  // Create message
-  await db.insert(messages).values(data);
-  
+
+  // Create message and capture its id atomically (avoids the
+  // insert-then-select-latest race under concurrent sends)
+  const [result] = await db.insert(messages).values(data).returning();
+
   // Update conversation's lastMessageDate
   await db
     .update(conversations)
     .set({ lastMessageDate: new Date() })
     .where(eq(conversations.id, data.conversationId));
-  
-  const created = await db.select().from(messages).orderBy(desc(messages.id)).limit(1);
-  return created[0]?.id || 0;
+
+  return result.id;
 }
 
 export async function getConversationMessages(conversationId: number) {
@@ -197,6 +207,17 @@ export async function getConversationMessages(conversationId: number) {
     .from(messages)
     .where(eq(messages.conversationId, conversationId))
     .orderBy(asc(messages.createdAt));
+}
+
+export async function getMessageById(messageId: number) {
+  const db = await getDb();
+  if (!db) return null;
+  return db
+    .select()
+    .from(messages)
+    .where(eq(messages.id, messageId))
+    .limit(1)
+    .then((rows) => rows[0] ?? null);
 }
 
 export async function markMessageAsRead(messageId: number) {
@@ -211,25 +232,22 @@ export async function markMessageAsRead(messageId: number) {
 export async function getUnreadMessageCount(userId: number) {
   const db = await getDb();
   if (!db) return 0;
-  
+
   const result = await db
     .select({ count: count() })
     .from(messages)
-    .innerJoin(
-      conversations,
-      eq(messages.conversationId, conversations.id)
-    )
+    .innerJoin(conversations, eq(messages.conversationId, conversations.id))
     .where(
       and(
         eq(messages.isRead, false),
         or(
           eq(conversations.participantOneId, userId),
-          eq(conversations.participantTwoId, userId)
+          eq(conversations.participantTwoId, userId),
         ),
-        ne(messages.senderId, userId)
-      )
+        ne(messages.senderId, userId),
+      ),
     );
-  
+
   return result[0]?.count || 0;
 }
 
@@ -249,16 +267,19 @@ export async function createNote(data: {
 }) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
-  await db.insert(notes).values(data);
-  const created = await db.select().from(notes).orderBy(desc(notes.id)).limit(1);
-  return created[0]?.id || 0;
+
+  const [result] = await db.insert(notes).values(data).returning();
+  return result.id;
 }
 
 export async function getNoteById(noteId: number) {
   const db = await getDb();
   if (!db) return null;
-  return db.select().from(notes).where(eq(notes.id, noteId)).then((r) => r[0]);
+  return db
+    .select()
+    .from(notes)
+    .where(eq(notes.id, noteId))
+    .then((r) => r[0]);
 }
 
 export async function getAllNotes() {
@@ -267,35 +288,42 @@ export async function getAllNotes() {
   return db.select().from(notes).orderBy(desc(notes.createdAt));
 }
 
-export async function updateNote(noteId: number, data: Partial<{
-  title: string;
-  content: string;
-  category: "general" | "warning" | "important" | "todo";
-  priority: "low" | "medium" | "high";
-  dueDate: Date | null;
-  isCompleted: boolean;
-  completedAt: Date | null;
-}>) {
+export async function updateNote(
+  noteId: number,
+  data: Partial<{
+    title: string;
+    content: string;
+    category: "general" | "warning" | "important" | "todo";
+    priority: "low" | "medium" | "high";
+    dueDate: Date | null;
+    isCompleted: boolean;
+    completedAt: Date | null;
+  }>,
+) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   await db.update(notes).set(data).where(eq(notes.id, noteId));
 }
 
 export async function deleteNote(noteId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   // Delete assignees first
   await db.delete(noteAssignees).where(eq(noteAssignees.noteId, noteId));
   // Delete note
   await db.delete(notes).where(eq(notes.id, noteId));
 }
 
-export async function assignNoteToUser(noteId: number, userId: number, assignedById: number) {
+export async function assignNoteToUser(
+  noteId: number,
+  userId: number,
+  assignedById: number,
+) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   await db.insert(noteAssignees).values({
     noteId,
     userId,
@@ -306,7 +334,10 @@ export async function assignNoteToUser(noteId: number, userId: number, assignedB
 export async function getNoteAssignees(noteId: number) {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(noteAssignees).where(eq(noteAssignees.noteId, noteId));
+  return db
+    .select()
+    .from(noteAssignees)
+    .where(eq(noteAssignees.noteId, noteId));
 }
 
 export async function getUserAssignedNotes(userId: number) {
@@ -315,10 +346,7 @@ export async function getUserAssignedNotes(userId: number) {
   const result = await db
     .select()
     .from(notes)
-    .innerJoin(
-      noteAssignees,
-      eq(notes.id, noteAssignees.noteId)
-    )
+    .innerJoin(noteAssignees, eq(notes.id, noteAssignees.noteId))
     .where(eq(noteAssignees.userId, userId))
     .orderBy(desc(notes.dueDate));
   return result.map((r) => r.notes);
@@ -331,7 +359,11 @@ export async function getUserAssignedNotes(userId: number) {
 export async function getUserById(userId: number) {
   const db = await getDb();
   if (!db) return null;
-  return db.select().from(users).where(eq(users.id, userId)).then((r) => r[0]);
+  return db
+    .select()
+    .from(users)
+    .where(eq(users.id, userId))
+    .then((r) => r[0]);
 }
 
 export async function getAllUsers() {
@@ -353,15 +385,18 @@ export async function updateUserRole(userId: number, role: "admin" | "user") {
 export async function createVehicle(data: InsertVehicle) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  await db.insert(vehicles).values(data);
-  const created = await db.select().from(vehicles).orderBy(desc(vehicles.id)).limit(1);
-  return created[0]?.id || 0;
+  const [result] = await db.insert(vehicles).values(data).returning();
+  return result.id;
 }
 
 export async function getVehicleById(vehicleId: number) {
   const db = await getDb();
   if (!db) return null;
-  return db.select().from(vehicles).where(eq(vehicles.id, vehicleId)).then((r) => r[0]);
+  return db
+    .select()
+    .from(vehicles)
+    .where(eq(vehicles.id, vehicleId))
+    .then((r) => r[0]);
 }
 
 export async function getAllVehicles() {
@@ -381,13 +416,16 @@ export async function searchVehicles(query: string) {
         like(vehicles.code, `%${query}%`),
         like(vehicles.name, `%${query}%`),
         like(vehicles.plateNumber, `%${query}%`),
-        like(vehicles.driverName, `%${query}%`)
-      )
+        like(vehicles.driverName, `%${query}%`),
+      ),
     )
     .orderBy(desc(vehicles.createdAt));
 }
 
-export async function updateVehicle(vehicleId: number, data: Partial<InsertVehicle>) {
+export async function updateVehicle(
+  vehicleId: number,
+  data: Partial<InsertVehicle>,
+) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   await db.update(vehicles).set(data).where(eq(vehicles.id, vehicleId));
@@ -406,15 +444,18 @@ export async function deleteVehicle(vehicleId: number) {
 export async function createPart(data: InsertPart) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  await db.insert(parts).values(data);
-  const created = await db.select().from(parts).orderBy(desc(parts.id)).limit(1);
-  return created[0]?.id || 0;
+  const [result] = await db.insert(parts).values(data).returning();
+  return result.id;
 }
 
 export async function getPartById(partId: number) {
   const db = await getDb();
   if (!db) return null;
-  return db.select().from(parts).where(eq(parts.id, partId)).then((r) => r[0]);
+  return db
+    .select()
+    .from(parts)
+    .where(eq(parts.id, partId))
+    .then((r) => r[0]);
 }
 
 export async function getAllParts() {
@@ -433,8 +474,8 @@ export async function searchParts(query: string) {
       or(
         like(parts.code, `%${query}%`),
         like(parts.name, `%${query}%`),
-        like(parts.description, `%${query}%`)
-      )
+        like(parts.description, `%${query}%`),
+      ),
     )
     .orderBy(desc(parts.createdAt));
 }
@@ -442,7 +483,11 @@ export async function searchParts(query: string) {
 export async function getPartsByCategory(category: string) {
   const db = await getDb();
   if (!db) return [];
-  return await db.select().from(parts).where(eq(parts.category, category)).orderBy(desc(parts.createdAt));
+  return await db
+    .select()
+    .from(parts)
+    .where(eq(parts.category, category))
+    .orderBy(desc(parts.createdAt));
 }
 
 export async function getLowStockParts() {
@@ -474,21 +519,27 @@ export async function deletePart(partId: number) {
 export async function createOperation(data: InsertOperation) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  await db.insert(operations).values(data);
-  const created = await db.select().from(operations).orderBy(desc(operations.id)).limit(1);
-  return created[0]?.id || 0;
+  const [result] = await db.insert(operations).values(data).returning();
+  return result.id;
 }
 
 export async function getOperationById(operationId: number) {
   const db = await getDb();
   if (!db) return null;
-  return db.select().from(operations).where(eq(operations.id, operationId)).then((r) => r[0]);
+  return db
+    .select()
+    .from(operations)
+    .where(eq(operations.id, operationId))
+    .then((r) => r[0]);
 }
 
 export async function getAllOperations() {
   const db = await getDb();
   if (!db) return [];
-  return await db.select().from(operations).orderBy(desc(operations.operationDate));
+  return await db
+    .select()
+    .from(operations)
+    .orderBy(desc(operations.operationDate));
 }
 
 export async function getPendingOperations() {
@@ -525,7 +576,7 @@ export async function updateOperationStatus(
   operationId: number,
   status: "pending" | "approved" | "rejected",
   approvedById?: number,
-  approvalDate?: Date
+  approvalDate?: Date,
 ) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
@@ -539,6 +590,118 @@ export async function updateOperationStatus(
     .where(eq(operations.id, operationId));
 }
 
+/**
+ * Apply (or reverse, when `reverse` is true) the stock effect of an operation
+ * on its part and record the change in inventoryHistory.
+ */
+async function applyOperationStock(
+  operation: NonNullable<Awaited<ReturnType<typeof getOperationById>>>,
+  changedById: number,
+  reverse = false,
+): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const part = await getPartById(operation.partId);
+  if (!part) return;
+
+  const direction = operation.operationType === "addition" ? 1 : -1;
+  const delta = direction * operation.quantity * (reverse ? -1 : 1);
+  const previous = Number(part.quantityAvailable);
+  // Stock is never negative: clamp and record the actual applied change.
+  const next = Math.max(0, previous + delta);
+
+  await db
+    .update(parts)
+    .set({ quantityAvailable: next })
+    .where(eq(parts.id, part.id));
+
+  await db.insert(inventoryHistory).values({
+    partId: part.id,
+    previousQuantity: previous,
+    newQuantity: next,
+    changeType: reverse ? "adjustment" : operation.operationType,
+    operationId: operation.id,
+    notes: reverse
+      ? `Reversal for ${operation.code}`
+      : `Auto-applied on approval of ${operation.code}`,
+    changedById,
+  });
+}
+
+/**
+ * Move an operation to approved/rejected exactly once (atomic guard), keep the
+ * linked approval row in sync, and apply/reverse the stock effect.
+ *
+ * Returns false when the operation was already in the target status, which
+ * also prevents double stock application under concurrent decisions.
+ */
+export async function decideOperationStatus(
+  operationId: number,
+  status: "approved" | "rejected",
+  decidedById: number,
+): Promise<boolean> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const operation = await getOperationById(operationId);
+  if (!operation || operation.status === status) return false;
+
+  const result = await db
+    .update(operations)
+    .set({
+      status,
+      approvedById: status === "approved" ? decidedById : undefined,
+      approvalDate: new Date(),
+    })
+    .where(and(eq(operations.id, operationId), ne(operations.status, status)));
+
+  if (!result.rowsAffected) return false;
+
+  // Keep the approval record consistent with the operation decision.
+  const approval = await getApprovalByOperationId(operationId);
+  if (approval) {
+    const decidedAt = new Date();
+    await db
+      .update(approvals)
+      .set(
+        status === "approved"
+          ? {
+              firstLevelStatus: "approved" as const,
+              secondLevelStatus: "approved" as const,
+              firstLevelApproverId:
+                approval.firstLevelApproverId ?? decidedById,
+              secondLevelApproverId: decidedById,
+              firstLevelApprovalDate:
+                approval.firstLevelApprovalDate ?? decidedAt,
+              secondLevelApprovalDate: decidedAt,
+            }
+          : {
+              // Rejecting ends the flow: any still-pending level becomes rejected.
+              // (rejectionReason is left to the caller that knows the reason)
+              firstLevelStatus:
+                approval.firstLevelStatus === "pending"
+                  ? ("rejected" as const)
+                  : approval.firstLevelStatus,
+              secondLevelStatus:
+                approval.secondLevelStatus === "pending"
+                  ? ("rejected" as const)
+                  : approval.secondLevelStatus,
+            },
+      )
+      .where(eq(approvals.id, approval.id));
+  }
+
+  if (status === "approved") {
+    await applyOperationStock(operation, decidedById);
+  } else if (operation.status === "approved") {
+    // Admin correction: approved -> rejected must give the stock back.
+    await applyOperationStock(operation, decidedById, true);
+  }
+
+  return true;
+}
+
 // ============================================================================
 // APPROVALS
 // ============================================================================
@@ -546,15 +709,18 @@ export async function updateOperationStatus(
 export async function createApproval(data: InsertApproval) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  await db.insert(approvals).values(data);
-  const created = await db.select().from(approvals).orderBy(desc(approvals.id)).limit(1);
-  return created[0]?.id || 0;
+  const [result] = await db.insert(approvals).values(data).returning();
+  return result.id;
 }
 
 export async function getApprovalByOperationId(operationId: number) {
   const db = await getDb();
   if (!db) return null;
-  return db.select().from(approvals).where(eq(approvals.operationId, operationId)).then((r) => r[0]);
+  return db
+    .select()
+    .from(approvals)
+    .where(eq(approvals.operationId, operationId))
+    .then((r) => r[0]);
 }
 
 export async function getPendingApprovalsForUser(userId: number) {
@@ -565,47 +731,107 @@ export async function getPendingApprovalsForUser(userId: number) {
     .from(approvals)
     .where(
       or(
-        and(eq(approvals.firstLevelApproverId, userId), eq(approvals.firstLevelStatus, "pending")),
-        and(eq(approvals.secondLevelApproverId, userId), eq(approvals.secondLevelStatus, "pending"))
-      )
+        and(
+          eq(approvals.firstLevelApproverId, userId),
+          eq(approvals.firstLevelStatus, "pending"),
+        ),
+        and(
+          eq(approvals.secondLevelApproverId, userId),
+          eq(approvals.secondLevelStatus, "pending"),
+        ),
+      ),
     )
     .orderBy(desc(approvals.createdAt));
 }
 
+/**
+ * Admins oversee the whole two-level flow: return every approval that still
+ * has a pending level (either waiting for first- or second-level review).
+ */
+export async function getPendingApprovalsForAdmin() {
+  const db = await getDb();
+  if (!db) return [];
+  return db
+    .select()
+    .from(approvals)
+    .where(
+      or(
+        eq(approvals.firstLevelStatus, "pending"),
+        eq(approvals.secondLevelStatus, "pending"),
+      ),
+    )
+    .orderBy(desc(approvals.createdAt));
+}
+
+/**
+ * Decide the first approval level. The WHERE clause only matches a still-pending
+ * level, so concurrent/repeat decisions return `changed = false` instead of
+ * overwriting an earlier decision. Returns whether this call made the change.
+ */
 export async function updateApprovalFirstLevel(
   approvalId: number,
   status: "pending" | "approved" | "rejected",
   approvalDate: Date,
-  rejectionReason?: string
-) {
+  rejectionReason?: string,
+  approverId?: number,
+): Promise<boolean> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  await db
+  const result = await db
     .update(approvals)
     .set({
       firstLevelStatus: status,
       firstLevelApprovalDate: approvalDate,
       rejectionReason: rejectionReason || undefined,
+      ...(approverId !== undefined ? { firstLevelApproverId: approverId } : {}),
     })
-    .where(eq(approvals.id, approvalId));
+    .where(
+      and(
+        eq(approvals.id, approvalId),
+        eq(approvals.firstLevelStatus, "pending"),
+      ),
+    );
+  return result.rowsAffected > 0;
 }
 
+/** Atomic second-level decision; see updateApprovalFirstLevel. */
 export async function updateApprovalSecondLevel(
   approvalId: number,
   status: "pending" | "approved" | "rejected",
   approvalDate: Date,
-  rejectionReason?: string
-) {
+  rejectionReason?: string,
+  approverId?: number,
+): Promise<boolean> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  await db
+  const result = await db
     .update(approvals)
     .set({
       secondLevelStatus: status,
       secondLevelApprovalDate: approvalDate,
       rejectionReason: rejectionReason || undefined,
+      ...(approverId !== undefined
+        ? { secondLevelApproverId: approverId }
+        : {}),
     })
-    .where(eq(approvals.id, approvalId));
+    .where(
+      and(
+        eq(approvals.id, approvalId),
+        eq(approvals.secondLevelStatus, "pending"),
+      ),
+    );
+  return result.rowsAffected > 0;
+}
+
+export async function getApprovalById(approvalId: number) {
+  const db = await getDb();
+  if (!db) return null;
+  return db
+    .select()
+    .from(approvals)
+    .where(eq(approvals.id, approvalId))
+    .limit(1)
+    .then((rows) => rows[0] ?? null);
 }
 
 // ============================================================================
@@ -615,9 +841,8 @@ export async function updateApprovalSecondLevel(
 export async function createInventoryHistory(data: InsertInventoryHistory) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  await db.insert(inventoryHistory).values(data);
-  const created = await db.select().from(inventoryHistory).orderBy(desc(inventoryHistory.id)).limit(1);
-  return created[0]?.id || 0;
+  const [result] = await db.insert(inventoryHistory).values(data).returning();
+  return result.id;
 }
 
 export async function getInventoryHistoryByPart(partId: number) {
@@ -637,15 +862,18 @@ export async function getInventoryHistoryByPart(partId: number) {
 export async function createAlert(data: InsertAlert) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  await db.insert(alerts).values(data);
-  const created = await db.select().from(alerts).orderBy(desc(alerts.id)).limit(1);
-  return created[0]?.id || 0;
+  const [result] = await db.insert(alerts).values(data).returning();
+  return result.id;
 }
 
 export async function getUnreadAlerts() {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(alerts).where(eq(alerts.isRead, false)).orderBy(desc(alerts.createdAt));
+  return db
+    .select()
+    .from(alerts)
+    .where(eq(alerts.isRead, false))
+    .orderBy(desc(alerts.createdAt));
 }
 
 export async function getAllAlerts() {
@@ -674,9 +902,8 @@ export async function markAlertAsRead(alertId: number, userId: number) {
 export async function createDailyReport(data: InsertDailyReport) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  await db.insert(dailyReports).values(data);
-  const created = await db.select().from(dailyReports).orderBy(desc(dailyReports.id)).limit(1);
-  return created[0]?.id || 0;
+  const [result] = await db.insert(dailyReports).values(data).returning();
+  return result.id;
 }
 
 export async function getDailyReport(reportDate: Date) {
@@ -695,7 +922,12 @@ export async function getDailyReports(startDate: Date, endDate: Date) {
   return db
     .select()
     .from(dailyReports)
-    .where(and(gte(dailyReports.reportDate, startDate), lte(dailyReports.reportDate, endDate)))
+    .where(
+      and(
+        gte(dailyReports.reportDate, startDate),
+        lte(dailyReports.reportDate, endDate),
+      ),
+    )
     .orderBy(desc(dailyReports.reportDate));
 }
 
@@ -706,9 +938,8 @@ export async function getDailyReports(startDate: Date, endDate: Date) {
 export async function createMonthlyReport(data: InsertMonthlyReport) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  await db.insert(monthlyReports).values(data);
-  const created = await db.select().from(monthlyReports).orderBy(desc(monthlyReports.id)).limit(1);
-  return created[0]?.id || 0;
+  const [result] = await db.insert(monthlyReports).values(data).returning();
+  return result.id;
 }
 
 export async function getMonthlyReport(year: number, month: number) {

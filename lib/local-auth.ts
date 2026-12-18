@@ -1,5 +1,13 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+/**
+ * DEV-ONLY demo authentication.
+ *
+ * Used exclusively by the development login form (gated behind `__DEV__` in
+ * app/login.tsx) so the UI can be exercised without an OAuth server. These
+ * credentials are NOT real accounts: the fake token is rejected by the API,
+ * so this path must never be reachable in production builds.
+ */
 export interface AuthUser {
   id: string;
   username: string;
@@ -59,8 +67,7 @@ export const localAuth = {
     // Find user by username or email
     const user = MOCK_USERS.find(
       (u) =>
-        u.username === credentials.username ||
-        u.email === credentials.username
+        u.username === credentials.username || u.email === credentials.username,
     );
 
     if (!user) {
@@ -85,7 +92,7 @@ export const localAuth = {
         email: user.email,
         name: user.name,
         role: user.role,
-      })
+      }),
     );
 
     return {

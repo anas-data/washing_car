@@ -291,10 +291,7 @@ export function ApprovalStatusBadge({
         icon: "✕",
       };
     }
-    if (
-      firstLevelStatus === "approved" &&
-      secondLevelStatus === "approved"
-    ) {
+    if (firstLevelStatus === "approved" && secondLevelStatus === "approved") {
       return {
         label: "موافق عليه",
         color: colors.success,

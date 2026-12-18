@@ -30,8 +30,17 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
+# local env files (never commit secrets)
+.env
+.env.*
+!.env.example
 .env*.local
+
+# test coverage output
+coverage/
+
+# generated test reports (pnpm test:monitor)
+test-reports/
 
 # typescript
 *.tsbuildinfo
@@ -63,3 +72,7 @@ Thumbs.db
 
 # Webdev artifacts (checkpoint zips, migrations, etc.)
 .webdev/
+
+# Local SQLite preview database
+data.db
+data.db-*

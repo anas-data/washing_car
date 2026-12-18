@@ -16,12 +16,12 @@ interface DashboardChartProps {
 
 /**
  * Dashboard Chart Component
- * 
+ *
  * Displays data visualizations in different formats:
  * - Bar chart: Horizontal bars with values
  * - Pie chart: Circular distribution
  * - Line chart: Trend visualization
- * 
+ *
  * Note: For production, consider using react-native-svg or plotly
  */
 export function DashboardChart({

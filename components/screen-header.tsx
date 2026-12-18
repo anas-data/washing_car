@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { View, Text, Pressable, I18nManager } from 'react-native';
-import * as Haptics from 'expo-haptics';
-import { useRouter } from 'expo-router';
-import { useColors } from '@/hooks/use-colors';
-import { cn } from '@/lib/utils';
+import React, { useState } from "react";
+import { View, Text, Pressable, I18nManager } from "react-native";
+import * as Haptics from "expo-haptics";
+import { useRouter } from "expo-router";
+import { useColors } from "@/hooks/use-colors";
+import { cn } from "@/lib/utils";
 
 I18nManager.forceRTL(true);
 
@@ -12,7 +12,7 @@ export interface HeaderButton {
   label: string;
   icon?: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'danger';
+  variant?: "primary" | "secondary" | "danger";
   disabled?: boolean;
 }
 
@@ -87,10 +87,7 @@ export function ScreenHeader({
             {title}
           </Text>
           {subtitle && (
-            <Text
-              className="text-sm text-muted text-center"
-              numberOfLines={1}
-            >
+            <Text className="text-sm text-muted text-center" numberOfLines={1}>
               {subtitle}
             </Text>
           )}
@@ -105,24 +102,24 @@ export function ScreenHeader({
               onPress={() => handleButtonPress(button)}
               disabled={button.disabled}
               className={cn(
-                'p-2 rounded-lg active:opacity-70',
-                button.variant === 'primary' && 'bg-primary',
-                button.variant === 'danger' && 'bg-error',
-                button.variant !== 'primary' &&
-                  button.variant !== 'danger' &&
-                  'bg-background',
-                button.disabled && 'opacity-50'
+                "p-2 rounded-lg active:opacity-70",
+                button.variant === "primary" && "bg-primary",
+                button.variant === "danger" && "bg-error",
+                button.variant !== "primary" &&
+                  button.variant !== "danger" &&
+                  "bg-background",
+                button.disabled && "opacity-50",
               )}
             >
               <Text
                 className={cn(
-                  'text-lg font-semibold',
-                  (button.variant === 'primary' ||
-                    button.variant === 'danger') &&
-                    'text-white',
-                  button.variant !== 'primary' &&
-                    button.variant !== 'danger' &&
-                    'text-foreground'
+                  "text-lg font-semibold",
+                  (button.variant === "primary" ||
+                    button.variant === "danger") &&
+                    "text-white",
+                  button.variant !== "primary" &&
+                    button.variant !== "danger" &&
+                    "text-foreground",
                 )}
               >
                 {button.icon || button.label.charAt(0).toUpperCase()}
@@ -154,21 +151,21 @@ export function ScreenHeader({
               }}
               disabled={button.disabled}
               className={cn(
-                'flex-row items-center justify-between px-4 py-3 border-b border-border active:bg-surface',
-                button.disabled && 'opacity-50'
+                "flex-row items-center justify-between px-4 py-3 border-b border-border active:bg-surface",
+                button.disabled && "opacity-50",
               )}
             >
               <Text
                 className={cn(
-                  'font-semibold',
-                  button.variant === 'danger' ? 'text-error' : 'text-foreground'
+                  "font-semibold",
+                  button.variant === "danger"
+                    ? "text-error"
+                    : "text-foreground",
                 )}
               >
                 {button.label}
               </Text>
-              {button.icon && (
-                <Text className="text-lg">{button.icon}</Text>
-              )}
+              {button.icon && <Text className="text-lg">{button.icon}</Text>}
             </Pressable>
           ))}
         </View>
